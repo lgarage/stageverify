@@ -127,7 +127,7 @@ export function VendorSpotPickFlow({
         data-testid="vendor-spot-pick-flow"
       >
         <h2 className="text-lg font-bold text-text-primary text-center">
-          Where did you put it?
+          Assign location
         </h2>
         <p className="text-sm text-text-secondary text-center mt-1 mb-5">
           Tap the spot you used for this job.

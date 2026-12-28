@@ -473,7 +473,29 @@ try {
   const noSpotWarn = page.getByTestId("vendor-no-spot-warn");
   record("location no-spot warning visible", await noSpotWarn.isVisible());
   const pickSpotBtn = page.getByTestId("vendor-pick-spot");
-  record("location vendor can say which spot they used", await pickSpotBtn.isVisible());
+  record(
+    "location hub Assign location visible",
+    (await pickSpotBtn.isVisible()) &&
+      ((await pickSpotBtn.textContent()) ?? "").trim() === "Assign location",
+  );
+  const hubOutlineOk = async (locator, label) => {
+    const metrics = await locator.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        borderWidth: parseFloat(style.borderTopWidth),
+        borderStyle: style.borderStyle,
+        borderRadius: parseFloat(style.borderRadius),
+      };
+    });
+    record(
+      `${label} uses 2px outlined border (12px radius)`,
+      metrics.borderStyle === "solid" &&
+        metrics.borderWidth >= 1.9 &&
+        metrics.borderRadius >= 11.5,
+      `width=${metrics.borderWidth}px radius=${metrics.borderRadius}px`,
+    );
+  };
+  await hubOutlineOk(pickSpotBtn, "hub Assign location");
   const deliverBtn = page.getByTestId("vendor-mark-delivered");
   const disabled = await deliverBtn.isDisabled();
   const label = ((await deliverBtn.textContent()) || "").trim();
@@ -487,6 +509,13 @@ try {
     /Say which spot you used/i.test(label),
     label,
   );
+  await hubOutlineOk(deliverBtn, "hub Mark Delivered CTA");
+  const hubBackBtn = page
+    .locator('[data-testid="vendor-hub-footer"] button')
+    .filter({ hasText: "← Back" });
+  if (await hubBackBtn.isVisible().catch(() => false)) {
+    await hubOutlineOk(hubBackBtn, "hub Back");
+  }
   await pickSpotBtn.click();
   record(
     "location spot picker opens",

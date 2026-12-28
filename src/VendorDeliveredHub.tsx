@@ -490,9 +490,9 @@ export function VendorDeliveredHub({
             type="button"
             onClick={() => setShowSpotPick(true)}
             data-testid="vendor-pick-spot"
-            className="action-btn action-btn-delivered w-full text-base font-bold tracking-wide"
+            className="action-btn vendor-run-assign-location w-full text-base font-bold tracking-wide"
           >
-            Where did you put it?
+            Assign location
           </button>
         )}
         {geofenceOutside && !isDelivered && (
