@@ -296,9 +296,32 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       body: JSON.stringify({
         result: {
           delivery: {
+            id: deliveryId,
+            orderNumber: row?.orderNumber ?? "",
+            jobId: row?.jobId ?? "",
+            vendorId: "vendor-verify",
+            vendorName: "Verify Vendor",
+            status: row?.status ?? "pending",
+            stagingLocationId: row?.stagingLocationCodes?.length
+              ? "staging-verify"
+              : "",
+            vendorPhysicalDropoffConfirmed:
+              row?.vendorPhysicalDropoffConfirmed === true,
             vendorPhysicalDropoffConfirmedAt:
               row?.vendorPhysicalDropoffConfirmedAt ?? null,
           },
+          vendor: { id: "vendor-verify", name: "Verify Vendor" },
+          job: { id: row?.jobId ?? "", jobName: row?.jobName ?? "Job" },
+          purchaseOrder: null,
+          stagingLocation: row?.stagingLocationCodes?.[0]
+            ? {
+                id: "staging-verify",
+                code: row.stagingLocationCodes[0],
+                label: row.stagingLocationCodes[0],
+                type: "ground",
+                status: "Active",
+              }
+            : null,
           items: (row?.items ?? []).map((item) => ({
             ...item,
             qtyReceived: row?.vendorPhysicalDropoffConfirmed
@@ -1033,22 +1056,68 @@ async function fulfillCallableWarmupInvalidArgument(route) {
     !(await noSpotComplete.isDisabled()),
   );
   await noSpotComplete.click();
+  await page.getByTestId("vendor-pick-spot").waitFor({ timeout: 10_000 });
   record(
-    "no-spot Complete tap shows error not confirm",
+    "no-spot Complete tap opens hub so vendor can say the spot",
     !(await page
       .getByTestId("vendor-run-complete-confirm-verify-run-no-spot")
       .isVisible()
       .catch(() => false)) &&
-      ((await page.getByRole("alert").textContent()) ?? "").includes(
-        "No assigned spot — ask dispatch.",
-      ) &&
+      (await page.getByTestId("vendor-pick-spot").isVisible()) &&
       lastVendorRunCompleteIds.length === 0,
   );
+  await page.getByTestId("vendor-pick-spot").click();
+  await page.getByTestId("vendor-spot-pick-flow").waitFor({ timeout: 10_000 });
+  record(
+    "no-spot hub opens the spot picker",
+    await page.getByTestId("vendor-spot-pick-flow").isVisible(),
+  );
+  await page
+    .getByTestId("vendor-spot-pick-flow")
+    .getByText("Loading spots…")
+    .waitFor({ state: "hidden", timeout: 15_000 })
+    .catch(() => {});
+  const firstSpot = page
+    .getByTestId("vendor-spot-pick-flow")
+    .locator(
+      'button[data-testid^="vendor-spot-pick-"]:not([data-testid="vendor-spot-pick-confirm"])',
+    )
+    .first();
+  if (await firstSpot.isVisible().catch(() => false)) {
+    await firstSpot.click();
+  }
+  await assertReadableTextContrast(page, {
+    rootSelector: '[data-testid="vendor-spot-pick-flow"]',
+    elements: [
+      {
+        name: "spot picker heading",
+        selector: '[data-testid="vendor-spot-pick-flow"] h2',
+        large: true,
+      },
+      {
+        name: "spot picker helper",
+        selector: '[data-testid="vendor-spot-pick-flow"] p',
+      },
+      {
+        name: "spot picker confirm",
+        selector: '[data-testid="vendor-spot-pick-confirm"]',
+      },
+    ],
+  });
+  record("D-42 spot picker contrast", true);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.getByTestId("vendor-spot-pick-flow").waitFor({
+    state: "detached",
+    timeout: 10_000,
+  });
   await page.screenshot({
     path: "/opt/cursor/artifacts/after-vendor-no-spot-error.png",
     fullPage: false,
   });
-  await page.getByTestId("vendor-run-toggle-verify-run-no-spot").click();
+  await page.getByRole("button", { name: "← Back" }).click();
+  await page.getByTestId("vendor-run-row-verify-run-no-spot").waitFor({
+    timeout: 10_000,
+  });
 
   await page.getByTestId("vendor-run-toggle-verify-run-active-a").click();
   for (const viewportWidth of [360, 375, 390]) {
@@ -1348,11 +1417,15 @@ async function fulfillCallableWarmupInvalidArgument(route) {
   );
 
   const uniqueDetailIdsFinal = [...new Set(vendorReceiveDetailsIds)];
+  const noSpotHubFetches = vendorReceiveDetailsIds.filter(
+    (id) => id === "verify-run-no-spot",
+  ).length;
   record(
     "complete/refresh does not add extra details fetches when list already has qty",
-    vendorReceiveDetailsIds.length === 4 &&
+    vendorReceiveDetailsIds.length === 5 &&
       uniqueDetailIdsFinal.length === 4 &&
-      uniqueDetailIdsFinal.sort().join(",") === expectedDetailIds.join(","),
+      uniqueDetailIdsFinal.sort().join(",") === expectedDetailIds.join(",") &&
+      noSpotHubFetches === 2,
     vendorReceiveDetailsIds.join(","),
   );
 

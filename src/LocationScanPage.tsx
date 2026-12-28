@@ -2117,7 +2117,7 @@ function LocationScanPageInner() {
                 expanded={expanded}
                 warning={
                   !delivered && !canComplete
-                    ? "No spot — ask dispatch"
+                    ? "Say which spot you used"
                     : undefined
                 }
               />
@@ -2254,7 +2254,10 @@ function LocationScanPageInner() {
                         disabled={loading || !hasVendorRunSession}
                         onClick={() => {
                           if (!canComplete) {
-                            setError("No assigned spot — ask dispatch.");
+                            goToHistoryView({
+                              kind: "delivery",
+                              deliveryId: row.deliveryId,
+                            });
                             return;
                           }
                           handleVendorCompleteTap(row.deliveryId);
@@ -2817,6 +2820,7 @@ function LocationScanPageInner() {
               reverting={reverting}
               geofenceOutside={outsideGeofence === true}
               geofenceEnforce={vendorGeofenceEnforce}
+              scannedLocationCode={scannedCode ?? branding?.code ?? null}
               onDeliveryUpdated={(updated) => {
                 setDeliveryDetails((prev) =>
                   prev ? { ...prev, delivery: updated } : prev,

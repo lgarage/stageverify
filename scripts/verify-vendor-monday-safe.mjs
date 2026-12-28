@@ -472,6 +472,8 @@ try {
 
   const noSpotWarn = page.getByTestId("vendor-no-spot-warn");
   record("location no-spot warning visible", await noSpotWarn.isVisible());
+  const pickSpotBtn = page.getByTestId("vendor-pick-spot");
+  record("location vendor can say which spot they used", await pickSpotBtn.isVisible());
   const deliverBtn = page.getByTestId("vendor-mark-delivered");
   const disabled = await deliverBtn.isDisabled();
   const label = ((await deliverBtn.textContent()) || "").trim();
@@ -481,10 +483,17 @@ try {
     `label=${label}`,
   );
   record(
-    "location CTA copy asks dispatch",
-    /Ask dispatch for a staging spot/i.test(label),
+    "location CTA copy asks vendor for the spot",
+    /Say which spot you used/i.test(label),
     label,
   );
+  await pickSpotBtn.click();
+  record(
+    "location spot picker opens",
+    await page.getByTestId("vendor-spot-pick-flow").isVisible(),
+  );
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.waitForTimeout(400);
   record(
     "location Report a Problem still available",
     await page.getByTestId("vendor-report-problem").isVisible(),
