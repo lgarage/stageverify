@@ -6,7 +6,7 @@ import * as admin from "firebase-admin";
 import { HttpsError } from "firebase-functions/v2/https";
 import { applyDeliveryReadinessTransaction } from "./applyDeliveryReadiness";
 import { assertVendorSessionForDelivery } from "./vendorSessionValidation";
-import { hasAssignableSpot } from "./vendorDeliverySpotUtils";
+import { hasRecordedSpot } from "./vendorDeliverySpotUtils";
 import {
   computeCompleteAllItemTruth,
   computeExceptionItemTruth,
@@ -104,10 +104,10 @@ export async function applyVendorDeliveredReceiving(
   }
 
   const deliveryData = deliverySnap.data() as admin.firestore.DocumentData;
-  if (!hasAssignableSpot(deliveryData)) {
+  if (!hasRecordedSpot(deliveryData)) {
     throw new HttpsError(
       "failed-precondition",
-      "No assigned spot — ask dispatch.",
+      "Record the staging spot you used first.",
     );
   }
 
@@ -157,10 +157,10 @@ export async function applyVendorDeliveredReceiving(
       throw new HttpsError("not-found", "Delivery not found.");
     }
     const freshData = freshSnap.data() as admin.firestore.DocumentData;
-    if (!hasAssignableSpot(freshData)) {
+    if (!hasRecordedSpot(freshData)) {
       throw new HttpsError(
         "failed-precondition",
-        "No assigned spot — ask dispatch.",
+        "Record the staging spot you used first.",
       );
     }
     const fresh = freshData as DeliveryDoc;

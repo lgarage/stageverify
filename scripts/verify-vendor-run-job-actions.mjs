@@ -85,6 +85,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       poNumber: "PO-100",
       stagingLocationCodes: ["G2"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: false,
       items: [{ id: "item-a", description: "Air handler", qtyOrdered: 1 }],
     },
@@ -97,6 +98,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       poNumber: "PO-200",
       stagingLocationCodes: ["S1-A"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: true,
       vendorPhysicalDropoffConfirmedAt: hoursAgoIso(1),
       items: [
@@ -118,6 +120,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       poNumber: "PO-300",
       stagingLocationCodes: ["G1"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: false,
       items: [{ id: "item-c", description: "Condensing unit", qtyOrdered: 1 }],
     },
@@ -130,6 +133,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       poNumber: "PO-STG",
       stagingLocationCodes: ["G1"],
       hasAssignableSpot: false,
+      hasRecordedSpot: false,
       vendorPhysicalDropoffConfirmed: false,
       items: [{ id: "item-stg", description: "Duct kit", qtyOrdered: 1 }],
     },
@@ -142,6 +146,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       poNumber: "PO-NS",
       stagingLocationCodes: [],
       hasAssignableSpot: false,
+      hasRecordedSpot: false,
       vendorPhysicalDropoffConfirmed: false,
       items: [{ id: "item-ns", description: "Filter", qtyOrdered: 1 }],
     },
@@ -154,6 +159,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       poNumber: "PO-8008",
       stagingLocationCodes: ["S2"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: true,
       status: "partial",
       items: [
@@ -190,6 +196,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       poNumber: "PO-480",
       stagingLocationCodes: ["G3"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: true,
       vendorPhysicalDropoffConfirmedAt: hoursAgoIso(48),
       items: [
@@ -211,6 +218,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
       poNumber: "PO-800",
       stagingLocationCodes: ["G4"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: true,
       vendorPhysicalDropoffConfirmedAt: hoursAgoIso(80),
       items: [
@@ -302,9 +310,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
             vendorId: "vendor-verify",
             vendorName: "Verify Vendor",
             status: row?.status ?? "pending",
-            stagingLocationId: row?.stagingLocationCodes?.length
-              ? "staging-verify"
-              : "",
+            stagingLocationId: row?.hasRecordedSpot ? "staging-verify" : "",
             vendorPhysicalDropoffConfirmed:
               row?.vendorPhysicalDropoffConfirmed === true,
             vendorPhysicalDropoffConfirmedAt:
@@ -313,7 +319,7 @@ async function fulfillCallableWarmupInvalidArgument(route) {
           vendor: { id: "vendor-verify", name: "Verify Vendor" },
           job: { id: row?.jobId ?? "", jobName: row?.jobName ?? "Job" },
           purchaseOrder: null,
-          stagingLocation: row?.stagingLocationCodes?.[0]
+          stagingLocation: row?.hasRecordedSpot && row?.stagingLocationCodes?.[0]
             ? {
                 id: "staging-verify",
                 code: row.stagingLocationCodes[0],
@@ -1033,19 +1039,20 @@ async function fulfillCallableWarmupInvalidArgument(route) {
     "vendor-run-complete-verify-run-staging-only-g1",
   );
   record(
-    "staging-only row Complete is not disabled when hasAssignableSpot false",
+    "staging-only row Complete is not disabled when hasRecordedSpot false",
     !(await stagingOnlyComplete.isDisabled()),
   );
   await stagingOnlyComplete.click();
+  await page.getByTestId("vendor-pick-spot").waitFor({ timeout: 10_000 });
   record(
-    "staging-only Complete tap opens confirm despite hasAssignableSpot false",
-    await page
-      .getByTestId("vendor-run-complete-confirm-verify-run-staging-only-g1")
-      .isVisible() && lastVendorRunCompleteIds.length === 0,
+    "staging-only Complete tap opens hub so vendor can record the spot",
+    (await page.getByTestId("vendor-pick-spot").isVisible()) &&
+      lastVendorRunCompleteIds.length === 0,
   );
-  await page
-    .getByTestId("vendor-run-complete-confirm-no-verify-run-staging-only-g1")
-    .click();
+  await page.getByRole("button", { name: "← Back" }).click();
+  await page.getByTestId("vendor-run-row-verify-run-staging-only-g1").waitFor({
+    timeout: 10_000,
+  });
 
   await page.getByTestId("vendor-run-toggle-verify-run-no-spot").click();
   const noSpotComplete = page.getByTestId(
@@ -1420,12 +1427,16 @@ async function fulfillCallableWarmupInvalidArgument(route) {
   const noSpotHubFetches = vendorReceiveDetailsIds.filter(
     (id) => id === "verify-run-no-spot",
   ).length;
+  const stagingOnlyHubFetches = vendorReceiveDetailsIds.filter(
+    (id) => id === "verify-run-staging-only-g1",
+  ).length;
   record(
     "complete/refresh does not add extra details fetches when list already has qty",
-    vendorReceiveDetailsIds.length === 5 &&
+    vendorReceiveDetailsIds.length === 6 &&
       uniqueDetailIdsFinal.length === 4 &&
       uniqueDetailIdsFinal.sort().join(",") === expectedDetailIds.join(",") &&
-      noSpotHubFetches === 2,
+      noSpotHubFetches === 2 &&
+      stagingOnlyHubFetches === 2,
     vendorReceiveDetailsIds.join(","),
   );
 

@@ -791,6 +791,8 @@ export interface VendorRunDeliverySummary {
   poNumber?: string;
   stagingLocationCodes: string[];
   hasAssignableSpot: boolean;
+  /** True only when stagingLocationId is set — planned-only is not recorded. */
+  hasRecordedSpot?: boolean;
   vendorPhysicalDropoffConfirmed: boolean;
   /** Authoritative vendor completion instant — hydrated from getVendorReceiveDetails. */
   vendorPhysicalDropoffConfirmedAt?: string;

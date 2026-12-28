@@ -36,6 +36,7 @@ export interface VendorRunDeliverySummary {
   status?: string;
   stagingLocationCodes: string[];
   hasAssignableSpot: boolean;
+  hasRecordedSpot: boolean;
   vendorPhysicalDropoffConfirmed: boolean;
   items: VendorRunDeliveryItem[];
 }
@@ -279,6 +280,7 @@ export const getVendorRunDeliveries = onCall(
             : {}),
           stagingLocationCodes,
           hasAssignableSpot: hasAssignableSpot(delivery),
+          hasRecordedSpot: hasRecordedSpot(delivery),
           vendorPhysicalDropoffConfirmed:
             delivery.vendorPhysicalDropoffConfirmed === true,
           items: mapItems({ docs: itemDocs } as admin.firestore.QuerySnapshot),

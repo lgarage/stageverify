@@ -108,7 +108,6 @@ import {
   orderVendorJobsDeliveredLast,
   partitionVendorRunDeliveries,
   patchVendorRunCompleteRows,
-  vendorRunCanComplete,
 } from "./dispatcher/vendorJobListOrder";
 import { filterVendorRunDeliveriesBySearch } from "./dispatcher/vendorRunListSearch";
 import { reduceVendorCompleteConfirm } from "./dispatcher/vendorCompleteConfirm";
@@ -2065,7 +2064,7 @@ function LocationScanPageInner() {
           ? "Still loading…"
           : "Loading deliveries…";
     const renderVendorRunCard = (row: VendorRunDeliverySummary) => {
-      const canComplete = vendorRunCanComplete(row);
+      const canComplete = row.hasRecordedSpot === true;
       const expanded = expandedDeliveryIds.has(row.deliveryId);
       const delivered = row.vendorPhysicalDropoffConfirmed;
       const fulfillmentLabel = deriveVendorOrderFulfillmentLabel({
@@ -2226,7 +2225,11 @@ function LocationScanPageInner() {
                         </button>
                         <button
                           type="button"
-                          disabled={!canComplete || loading || !hasVendorRunSession}
+                          disabled={
+                            row.hasRecordedSpot !== true ||
+                            loading ||
+                            !hasVendorRunSession
+                          }
                           onClick={() =>
                             handleVendorCompleteConfirmYes(row.deliveryId)
                           }
