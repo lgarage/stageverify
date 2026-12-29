@@ -1,10 +1,8 @@
 import type { DeliveryDetails, StagingLocation } from "./dispatcher/models";
 import type { StagingLocationOccupant } from "./dispatcher/firestoreService";
 import { auth } from "./firebase";
+import { getHttpCallableUrl } from "./stageverifyIsolatedTest";
 import { markVendorPinDebug } from "./vendorPinDebugTimeline";
-
-const CF_BASE =
-  "https://us-central1-stageverify-db.cloudfunctions.net";
 
 const CALLABLE_TIMEOUT_MS = 20_000;
 
@@ -31,7 +29,7 @@ export async function callCallable<T>(
   const timer = window.setTimeout(() => controller.abort(), CALLABLE_TIMEOUT_MS);
   try {
     const headers = await callCallableAuthHeaders();
-    const response = await fetch(`${CF_BASE}/${functionName}`, {
+    const response = await fetch(getHttpCallableUrl(functionName), {
       method: "POST",
       headers,
       body: JSON.stringify({ data }),
