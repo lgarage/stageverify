@@ -53,7 +53,7 @@ function readBody() {
 }
 
 const rawBody = readBody();
-const body = extractReviewEvidenceText(rawBody) || rawBody;
+const body = extractReviewEvidenceText(rawBody);
 const shipClass = values.class || "default";
 
 /** @type {Record<string, string[]>} */

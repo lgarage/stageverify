@@ -215,14 +215,94 @@ export function normalizeReviewEvidenceMarkdown(text) {
 }
 
 /**
+ * Remove fenced code blocks (` ``` ` or ` ~~~ `, min length 3, matching close).
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripFencedCodeBlocks(text) {
+  const lines = text.split(/\r?\n/);
+  /** @type {string[]} */
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const fenceOpen = lines[i].match(/^( {0,3})(`{3,}|~{3,})(.*)$/);
+    if (!fenceOpen) {
+      out.push(lines[i]);
+      i += 1;
+      continue;
+    }
+    const openLen = fenceOpen[2].length;
+    const fenceChar = fenceOpen[2][0];
+    i += 1;
+    let closed = false;
+    while (i < lines.length) {
+      const closeLine = lines[i].match(/^( {0,3})(`+|~+)\s*$/);
+      if (closeLine && closeLine[2][0] === fenceChar && closeLine[2].length >= openLen) {
+        i += 1;
+        closed = true;
+        break;
+      }
+      i += 1;
+    }
+    if (!closed) {
+      break;
+    }
+  }
+  return out.join("\n");
+}
+
+/**
+ * Remove inline `code` spans (one or more backticks, CommonMark-matched close).
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripInlineCodeSpans(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const tickRun = text.slice(i).match(/^(`+)/);
+    if (!tickRun) {
+      out += text[i];
+      i += 1;
+      continue;
+    }
+    const tickLen = tickRun[1].length;
+    let j = i + tickLen;
+    let closedAt = -1;
+    while (j < text.length) {
+      if (text[j] !== "`") {
+        j += 1;
+        continue;
+      }
+      let k = j;
+      while (k < text.length && text[k] === "`") {
+        k += 1;
+      }
+      const closeLen = k - j;
+      if (closeLen === tickLen && (k >= text.length || text[k] !== "`")) {
+        closedAt = k;
+        break;
+      }
+      j += 1;
+    }
+    if (closedAt === -1) {
+      out += text[i];
+      i += 1;
+      continue;
+    }
+    i = closedAt;
+  }
+  return out;
+}
+
+/**
  * Drop fenced blocks and inline code spans so examples cannot satisfy presence checks.
  * @param {string} text
  * @returns {string}
  */
 export function stripMarkdownCodeExamples(text) {
-  let stripped = text.replace(/```[\s\S]*?```/g, "");
-  stripped = stripped.replace(/`[^`]*`/g, "");
-  return stripped;
+  const withoutFences = stripFencedCodeBlocks(text);
+  return stripInlineCodeSpans(withoutFences);
 }
 
 /**
@@ -231,7 +311,9 @@ export function stripMarkdownCodeExamples(text) {
  * @returns {string}
  */
 export function extractReviewEvidenceText(rawBody) {
-  const htmlMatch = rawBody.match(
+  const bodyForSectionMarkers = stripFencedCodeBlocks(rawBody);
+
+  const htmlMatch = bodyForSectionMarkers.match(
     /<!--\s*review-evidence\s*-->([\s\S]*?)<!--\s*\/review-evidence\s*-->/i,
   );
   if (htmlMatch) {
@@ -239,9 +321,11 @@ export function extractReviewEvidenceText(rawBody) {
   }
 
   const headingRe = /^##\s+Review evidence[ \t]*$/im;
-  const headingMatch = headingRe.exec(rawBody);
+  const headingMatch = headingRe.exec(bodyForSectionMarkers);
   if (headingMatch) {
-    const afterHeading = rawBody.slice(headingMatch.index + headingMatch[0].length);
+    const afterHeading = bodyForSectionMarkers.slice(
+      headingMatch.index + headingMatch[0].length,
+    );
     const nextHeading = afterHeading.search(/^##\s/m);
     const section = nextHeading === -1 ? afterHeading : afterHeading.slice(0, nextHeading);
     return stripMarkdownCodeExamples(normalizeReviewEvidenceMarkdown(section.trim()));
