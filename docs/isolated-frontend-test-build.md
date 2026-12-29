@@ -9,7 +9,7 @@ Use this mode when Dan needs a **safe** StageVerify UI build that never talks to
 - Routes **raw `fetch` callables** (vendor PIN, pickup token, phase-2 HTTP clients) to the Functions emulator HTTP surface.
 - **Disables** automatic `seedFirestore()` in dev.
 - **Strips** `index.html` production CF warmup pings (those hit live `cloudfunctions.net`).
-- **Refuses to boot** if isolated mode is on but `VITE_STAGEVERIFY_EMULATOR_HOST` is missing or points at a live Firebase hostname.
+- **Refuses to boot** if isolated mode is on but `VITE_STAGEVERIFY_EMULATOR_HOST` is missing, malformed, a public internet host, or a live Firebase hostname. Allowed values: `localhost`, loopback (`127.x`), or private/LAN IPv4 (`10.x`, `172.16–31.x`, `192.168.x`, link-local `169.254.x`).
 
 ## Prerequisites (PC)
 
