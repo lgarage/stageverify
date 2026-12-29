@@ -335,6 +335,14 @@ export function DetailContent({
   const [jobAssignedToTech, setJobAssignedToTech] = useState(false);
   const [jobAssignmentLoaded, setJobAssignmentLoaded] = useState(false);
   const jobAssignmentRequestRef = useRef(0);
+  const jobAssignmentLookupKey = `${details?.delivery.id ?? ""}:${details?.delivery.jobId?.trim() ?? ""}`;
+  const [jobAssignmentLookupKeySeen, setJobAssignmentLookupKeySeen] =
+    useState(jobAssignmentLookupKey);
+  if (jobAssignmentLookupKey !== jobAssignmentLookupKeySeen) {
+    setJobAssignmentLookupKeySeen(jobAssignmentLookupKey);
+    setJobAssignedToTech(false);
+    setJobAssignmentLoaded(false);
+  }
   const { vendors: portalVendors } = useDispatcherPortal();
   const liveOccupancy = useLiveZoneOccupancy(Boolean(details));
 
@@ -865,6 +873,7 @@ export function DetailContent({
                 navy={navy}
                 font={font}
                 onRecordPickup={onRecordPickup}
+                pickupConfirmBlocked={completePickupBlocked}
                 onUpdateFulfillmentMethod={onUpdateFulfillmentMethod}
                 onUpdateStatus={onUpdateStatus}
                 onRequestStagingAssignment={focusStagingNeededAssignLocation}
@@ -2056,6 +2065,7 @@ function DeliveryStatusControls({
   pickupError,
   font,
   onRecordPickup,
+  pickupConfirmBlocked,
   onUpdateFulfillmentMethod,
   onUpdateStatus,
   onRequestStagingAssignment,
@@ -2068,6 +2078,7 @@ function DeliveryStatusControls({
   navy: string;
   font: string;
   onRecordPickup: (technicianName: string, itemsSummary: string) => Promise<void>;
+  pickupConfirmBlocked: boolean;
   onUpdateFulfillmentMethod: (
     method: "delivery" | "will_call_pickup",
   ) => Promise<void>;
@@ -2166,6 +2177,7 @@ function DeliveryStatusControls({
   };
 
   const handleConfirmPickup = () => {
+    if (pickupConfirmBlocked) return;
     const trimmedName = pickupTechnicianName.trim();
     if (!trimmedName) return;
     const itemCount = details.items.length;
@@ -2532,20 +2544,20 @@ function DeliveryStatusControls({
               type="button"
               data-testid="delivery-status-pickup-submit"
               onClick={handleConfirmPickup}
-              disabled={loading || !pickupTechnicianName.trim()}
+              disabled={loading || pickupConfirmBlocked || !pickupTechnicianName.trim()}
               style={{
                 flex: "1 1 140px",
                 minHeight: 44,
                 backgroundColor:
-                  loading || !pickupTechnicianName.trim()
+                  loading || pickupConfirmBlocked || !pickupTechnicianName.trim()
                     ? "var(--admin-surface-2)"
                     : PICKUP_FORM_RED,
                 color:
-                  loading || !pickupTechnicianName.trim()
+                  loading || pickupConfirmBlocked || !pickupTechnicianName.trim()
                     ? "var(--admin-text-muted)"
                     : "#fff",
                 border: `1.5px solid ${
-                  loading || !pickupTechnicianName.trim()
+                  loading || pickupConfirmBlocked || !pickupTechnicianName.trim()
                     ? "var(--admin-border)"
                     : PICKUP_FORM_RED
                 }`,
@@ -2554,7 +2566,7 @@ function DeliveryStatusControls({
                 fontSize: 12,
                 fontWeight: 700,
                 cursor:
-                  loading || !pickupTechnicianName.trim()
+                  loading || pickupConfirmBlocked || !pickupTechnicianName.trim()
                     ? "not-allowed"
                     : "pointer",
                 fontFamily: font,
