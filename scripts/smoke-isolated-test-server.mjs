@@ -4,9 +4,12 @@
  * Requires: npm run emulators:isolated-test (or equivalent) already listening.
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 
+const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PREVIEW_PORT = 4173;
 const EMULATOR_HOST = "127.0.0.1";
 const ISOLATED_PROJECT = "demo-stageverify-isolated";
@@ -43,6 +46,12 @@ child.stderr.on("data", (c) => {
 });
 
 try {
+  const builtIndex = readFileSync(`${REPO_ROOT}/dist-isolated/index.html`, "utf8");
+  assert.ok(
+    !builtIndex.includes("cloudfunctions.net"),
+    "dist-isolated/index.html must not include production CF warmup",
+  );
+
   const indexUrl = `http://${EMULATOR_HOST}:${PREVIEW_PORT}/stageverify/`;
   await waitForHttp(indexUrl);
   const html = await (await fetch(indexUrl)).text();

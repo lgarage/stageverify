@@ -33,6 +33,9 @@ export default defineConfig(({ mode }) => {
       ...(isolatedTest ? [stripProductionCfWarmupPlugin()] : []),
     ],
     base: "/stageverify/",
+    build: {
+      outDir: isolatedTest ? "dist-isolated" : "dist",
+    },
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
     },

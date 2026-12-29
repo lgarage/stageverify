@@ -39,6 +39,8 @@ Open:
 
 Hash routes work as usual, e.g. `http://127.0.0.1:5173/stageverify/#/receive`.
 
+Isolated builds write to `dist-isolated/` (production `npm run build` still uses `dist/`).
+
 ### Static preview build (optional)
 
 ```bash
