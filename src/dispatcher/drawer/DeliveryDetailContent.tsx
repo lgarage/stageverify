@@ -334,6 +334,7 @@ export function DetailContent({
   const [pickupTechnicianName, setPickupTechnicianName] = useState("");
   const [jobAssignedToTech, setJobAssignedToTech] = useState(false);
   const [jobAssignmentLoaded, setJobAssignmentLoaded] = useState(false);
+  const jobAssignmentRequestRef = useRef(0);
   const { vendors: portalVendors } = useDispatcherPortal();
   const liveOccupancy = useLiveZoneOccupancy(Boolean(details));
 
@@ -381,8 +382,10 @@ export function DetailContent({
   );
 
   const reloadJobAssignment = useCallback(async () => {
+    const requestId = ++jobAssignmentRequestRef.current;
     const jobId = details?.delivery.jobId?.trim() ?? "";
     if (!jobId) {
+      if (requestId !== jobAssignmentRequestRef.current) return;
       setJobAssignedToTech(false);
       setJobAssignmentLoaded(true);
       return;
@@ -391,18 +394,25 @@ export function DetailContent({
       const releases = await listTechnicianDayReleasesForDate(
         todayReleaseDateUtc(),
       );
+      if (requestId !== jobAssignmentRequestRef.current) return;
       const entries = buildJobReleasedToEntries(releases, []);
       setJobAssignedToTech((entries.get(jobId) ?? []).length > 0);
     } catch {
+      if (requestId !== jobAssignmentRequestRef.current) return;
       setJobAssignedToTech(false);
     } finally {
-      setJobAssignmentLoaded(true);
+      if (requestId === jobAssignmentRequestRef.current) {
+        setJobAssignmentLoaded(true);
+      }
     }
   }, [details?.delivery.jobId]);
 
   useEffect(() => {
     setJobAssignmentLoaded(false);
     void reloadJobAssignment();
+    return () => {
+      jobAssignmentRequestRef.current += 1;
+    };
   }, [reloadJobAssignment, details?.delivery.id]);
 
   const expandVendorCommunications = () => {
