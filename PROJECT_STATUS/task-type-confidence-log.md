@@ -4,6 +4,7 @@ Append-only session log (Dan standing preference). Not a planning SSOT.
 
 | Date | Task type | Archetype | Tier | Cheapest model | confStart | confAfter | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-29 | Evidence-parser fenced-block gap (PR #280 follow-up) | ci/gate | HIGH (gate-check.mjs) | Composer 2.5 Standard implement; Grok 4.7-high orchestrator review | 97 | 98 | stripMarkdownCodeExamples on dedicated sections; gate:check:test 176/176; run composer-2.5 |
 | 2026-12-29 | Model escalation policy + gate evidence parser (PR #279) | ci/gate + docs/process | HIGH (gate-check.mjs) | Composer 2.5 Standard implement; Grok 4.7-high review | 96 | 97 | PR #280; gate:check:test 170/170; dispatch run composer-2.5 not grok orchestrator |
 | 2026-08-10 | C3-D.1 Settings Invoice Learning read-only visual verify UI | ui-component / visual-judgment | T1 | Sol High (`gpt-5.6-sol-high`) + Composer wiring/ship | 98 | 99 | FE-only v0.0.285; list API enough; no evaluate button; no CF/rules |
 | 2026-10-14 | D-72 Timekeeper disable (hooks + rules + DECISIONS) | harness-tooling / docs-process | T0 | Composer 2.5 Fast | 99 | 99 | LOW tier; no product paths; gate:check:test + fixture lint green |
