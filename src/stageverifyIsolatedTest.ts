@@ -16,6 +16,7 @@ export const EMULATOR_PORTS = {
 const TRUTHY = new Set(["1", "true", "yes"]);
 
 type EnvSlice = {
+  MODE?: string;
   VITE_STAGEVERIFY_ISOLATED_TEST?: string;
   VITE_STAGEVERIFY_EMULATOR_HOST?: string;
   [key: string]: string | undefined;
@@ -62,33 +63,53 @@ function isPrivateOrLoopbackIpv4(octets: number[]): boolean {
 }
 
 function parseIpv4(host: string): number[] | null {
-  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return null;
-  const octets = host.split(".").map((p) => Number(p));
-  if (octets.some((o) => !Number.isInteger(o) || o < 0 || o > 255)) return null;
+  if (!/^(\d{1,3})(\.\d{1,3}){3}$/.test(host)) return null;
+  const parts = host.split(".");
+  const octets: number[] = [];
+  for (const part of parts) {
+    if (part.length > 1 && part.startsWith("0")) return null;
+    const o = Number(part);
+    if (!Number.isInteger(o) || o < 0 || o > 255) return null;
+    octets.push(o);
+  }
   return octets;
+}
+
+function stripOptionalIpv6Brackets(host: string): string {
+  const t = host.trim();
+  if (t.startsWith("[") && t.endsWith("]")) return t.slice(1, -1);
+  return t;
+}
+
+/** Host for connect*Emulator (no brackets). */
+export function normalizeEmulatorHostForSocket(rawHost: string): string {
+  return stripOptionalIpv6Brackets(rawHost.trim());
+}
+
+/** Host for HTTP URLs (IPv6 bracketed). */
+export function formatEmulatorHostForHttpUrl(socketHost: string): string {
+  if (socketHost.includes(":") && !socketHost.includes(".")) {
+    return `[${socketHost}]`;
+  }
+  return socketHost;
 }
 
 function isLoopbackIpv6(host: string): boolean {
   const h = host.toLowerCase();
-  if (h === "::1") return true;
-  if (h.startsWith("0:0:0:0:0:0:0:1")) return true;
-  return false;
+  return h === "::1" || h === "0:0:0:0:0:0:0:1";
 }
 
 function isUniqueLocalIpv6(host: string): boolean {
   const h = host.toLowerCase();
-  if (h.includes(".")) return false;
-  if (!h.includes(":")) return false;
-  const first = h.split(":")[0] ?? "";
-  if (first === "fc" || first === "fd") return true;
-  if (first.startsWith("fc") || first.startsWith("fd")) return true;
-  if (h.startsWith("fc") || h.startsWith("fd")) return true;
-  return false;
+  if (!h.includes(":") || h.includes(".")) return false;
+  if (!/^[0-9a-f:]+$/.test(h)) return false;
+  if (!(h.startsWith("fc") || h.startsWith("fd"))) return false;
+  return true;
 }
 
 /** Validates emulator bind host (IP or allowed local hostname). Exported for offline tests. */
 export function validateEmulatorHost(rawHost: string): string | null {
-  let host = rawHost.trim();
+  let host = stripOptionalIpv6Brackets(rawHost.trim());
   if (!host) {
     return MISSING_EMULATOR_HOST_MESSAGE;
   }
@@ -96,11 +117,8 @@ export function validateEmulatorHost(rawHost: string): string | null {
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(host)) {
     return "Isolated test mode refused: emulator host must be a hostname or IP, not a URL.";
   }
-  if (host.includes("/") || host.includes("?") || host.includes("#")) {
+  if (host.includes("/") || host.includes("?") || host.includes("#") || host.includes("@") || host.includes("%")) {
     return "Isolated test mode refused: emulator host is malformed.";
-  }
-  if (host.startsWith("[") && host.endsWith("]")) {
-    host = host.slice(1, -1);
   }
   if (host.includes(":") && !host.includes("::")) {
     // host:port (single colon IPv4 port) — reject so ports stay on EMULATOR_PORTS
@@ -144,8 +162,32 @@ export function validateEmulatorHost(rawHost: string): string | null {
   );
 }
 
+/** Vite mode and isolated flag must agree (fail closed). */
+export function validateIsolatedViteModePairing(env: EnvSlice): string | null {
+  const mode = (env.MODE ?? "").trim();
+  const isolated = isIsolatedTestModeFromEnv(env);
+  if (mode === "isolated-test" && !isolated) {
+    return (
+      "Vite isolated-test mode requires VITE_STAGEVERIFY_ISOLATED_TEST=1 " +
+      "(see .env.isolated-test; do not override the flag to reach live Firebase)."
+    );
+  }
+  if (isolated && mode !== "isolated-test") {
+    return (
+      "VITE_STAGEVERIFY_ISOLATED_TEST is enabled but this bundle was not built with " +
+      "`vite --mode isolated-test`."
+    );
+  }
+  return null;
+}
+
 /** Fail-closed boot validation — call before any Firebase initializeApp. */
 export function validateIsolatedTestBoot(env: EnvSlice): string | null {
+  const pairing = validateIsolatedViteModePairing(env);
+  if (pairing) {
+    return pairing;
+  }
+
   if (!isIsolatedTestModeFromEnv(env)) {
     return null;
   }
@@ -185,7 +227,7 @@ export function getEmulatorHostFromEnv(env: EnvSlice = import.meta.env): string 
       throw new Error(`StageVerify isolated test mode refused: ${reason}`);
     }
   }
-  return host;
+  return normalizeEmulatorHostForSocket(host);
 }
 
 export function getEmulatorHost(): string {
@@ -199,8 +241,9 @@ export function getHttpCallableUrlForEnv(
   region = "us-central1",
 ): string {
   if (isIsolatedTestModeFromEnv(env)) {
-    const host = getEmulatorHostFromEnv(env);
-    return `http://${host}:${EMULATOR_PORTS.functions}/${ISOLATED_TEST_PROJECT_ID}/${region}/${functionName}`;
+    const socketHost = getEmulatorHostFromEnv(env);
+    const httpHost = formatEmulatorHostForHttpUrl(socketHost);
+    return `http://${httpHost}:${EMULATOR_PORTS.functions}/${ISOLATED_TEST_PROJECT_ID}/${region}/${functionName}`;
   }
   return `https://${region}-${PRODUCTION_FIREBASE_PROJECT_ID}.cloudfunctions.net/${functionName}`;
 }

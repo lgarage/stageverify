@@ -18,8 +18,10 @@ Use this mode when Dan needs a **safe** StageVerify UI build that never talks to
 3. Start emulators (separate terminal; **do not** use `npm run dev` for ordinary dev in this workflow):
 
    ```bash
-   firebase emulators:start --only auth,firestore,functions
+   npm run emulators:isolated-test
    ```
+
+   This uses project id `demo-stageverify-isolated` to match the frontend bundle (not live `stageverify-db`).
 
    Ports match `firebase.json`: Auth `9099`, Firestore `8080`, Functions `5001`.
 

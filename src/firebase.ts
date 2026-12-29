@@ -4,9 +4,11 @@ import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 import {
   assertIsolatedTestBoot,
   EMULATOR_PORTS,
+  formatEmulatorHostForHttpUrl,
   getEmulatorHost,
   isolatedTestFirebaseConfig,
   isIsolatedTestMode,
+  validateIsolatedViteModePairing,
 } from "./stageverifyIsolatedTest";
 
 const productionFirebaseConfig = {
@@ -17,6 +19,11 @@ const productionFirebaseConfig = {
   messagingSenderId: "784751243681",
   appId: "1:784751243681:web:31fa71762b94f878fd1be0",
 } as const;
+
+const isolatedPairingReason = validateIsolatedViteModePairing(import.meta.env);
+if (isolatedPairingReason) {
+  throw new Error(`StageVerify isolated test mode refused: ${isolatedPairingReason}`);
+}
 
 if (isIsolatedTestMode()) {
   assertIsolatedTestBoot();
@@ -33,7 +40,8 @@ export const functions = getFunctions(app, "us-central1");
 
 if (isIsolatedTestMode()) {
   const host = getEmulatorHost();
-  connectAuthEmulator(auth, `http://${host}:${EMULATOR_PORTS.auth}`, {
+  const httpHost = formatEmulatorHostForHttpUrl(host);
+  connectAuthEmulator(auth, `http://${httpHost}:${EMULATOR_PORTS.auth}`, {
     disableWarnings: true,
   });
   connectFunctionsEmulator(functions, host, EMULATOR_PORTS.functions);
