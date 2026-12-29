@@ -7,6 +7,7 @@ const deliveryReadiness_1 = require("./deliveryReadiness");
 const dispatcherAuth_1 = require("./inboundEmail/dispatcherAuth");
 const invoiceShellDisplayHelpers_1 = require("./invoice/invoiceShellDisplayHelpers");
 const pickupAccessValidation_1 = require("./pickupAccessValidation");
+const pickupJobAssignment_1 = require("./pickupJobAssignment");
 const pickupStagingRelease_1 = require("./pickupStagingRelease");
 function getDb() {
     return admin.firestore();
@@ -203,6 +204,13 @@ exports.recordPickupEvent = (0, https_1.onCall)({
                 throw new https_1.HttpsError("failed-precondition", `Pickup not allowed: ${eligibility.reason ?? "ineligible"}.`);
             }
             readiness = eligibility.readiness;
+            // Partial / not-ready dispatcher override requires a same-day tech assignment.
+            if (!readiness.readyForPickup) {
+                const jobAssigned = await (0, pickupJobAssignment_1.isJobAssignedToTechnicianToday)(tx, db, jobId);
+                if (!jobAssigned) {
+                    throw new https_1.HttpsError("failed-precondition", pickupJobAssignment_1.PARTIAL_PICKUP_OVERRIDE_NEEDS_TECH);
+                }
+            }
         }
         else {
             const eligibility = (0, deliveryReadiness_1.isPickupEligible)(delivery, items, vendorDeliveryMode);

@@ -14,6 +14,10 @@ import { requireDispatcherAuth } from "./inboundEmail/dispatcherAuth";
 import { skipsShopStaging } from "./invoice/invoiceShellDisplayHelpers";
 import type { InvoiceFulfillmentMethod } from "./invoice/types";
 import { assertPickupAccessForJob } from "./pickupAccessValidation";
+import {
+  isJobAssignedToTechnicianToday,
+  PARTIAL_PICKUP_OVERRIDE_NEEDS_TECH,
+} from "./pickupJobAssignment";
 import { buildPickupLiveStagingPatch } from "./pickupStagingRelease";
 
 function getDb() {
@@ -322,6 +326,20 @@ export const recordPickupEvent = onCall(
           );
         }
         readiness = eligibility.readiness;
+        // Partial / not-ready dispatcher override requires a same-day tech assignment.
+        if (!readiness.readyForPickup) {
+          const jobAssigned = await isJobAssignedToTechnicianToday(
+            tx,
+            db,
+            jobId,
+          );
+          if (!jobAssigned) {
+            throw new HttpsError(
+              "failed-precondition",
+              PARTIAL_PICKUP_OVERRIDE_NEEDS_TECH,
+            );
+          }
+        }
       } else {
         const eligibility = isPickupEligible(
           delivery,

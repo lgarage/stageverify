@@ -775,9 +775,12 @@ const FULL_EMAIL_CHAIN_MODAL_CONTRAST = {
     }
   } else if (completePickupCount > 0) {
     const hint = page.getByTestId("delivery-basics-complete-pickup-hint");
-    if ((await hint.count()) === 0) {
+    const assignTechHint = page.getByTestId(
+      "delivery-basics-complete-pickup-assign-tech-hint",
+    );
+    if ((await hint.count()) === 0 && (await assignTechHint.count()) === 0) {
       throw new Error(
-        "FAIL: Complete Pickup visible+disabled should show job-link hint.",
+        "FAIL: Complete Pickup visible+disabled should show job-link or assign-tech hint.",
       );
     }
     console.log(

@@ -1089,16 +1089,59 @@ try {
     }
   }
 
+  async function seedJobAssignedToTech(db, jobId, technicianId = "pickup-authority_tech-manual-1") {
+    const now = new Date().toISOString();
+    const releaseDate = now.slice(0, 10);
+    await setDoc(doc(db, "technicians", technicianId), {
+      id: technicianId,
+      name: "Manual Override Tech",
+      pinCode: "9999",
+      active: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await setDoc(doc(db, "technicianDayReleases", `${technicianId}_${releaseDate}`), {
+      technicianId,
+      releaseDate,
+      jobIds: [jobId],
+      updatedAt: now,
+    });
+  }
+
+  // (a0) Partial/incomplete override without a tech assignment must fail
+  await seed(async (db) => {
+    await seedAssignedPlannedVdo(db, { id: "pickup-authority_del-manual-unassigned" });
+  });
+  const dispatcherUidForGate = await ensureAuthUser(
+    DISPATCHER_TEST_EMAIL,
+    DISPATCHER_TEST_PASSWORD,
+  );
+  await seedDispatcherRole(dispatcherUidForGate, { active: true });
+  try {
+    await recordPickup({
+      deliveryOrderId: "pickup-authority_del-manual-unassigned",
+      jobId: "pickup-authority_job-manual-1",
+      technicianName: "Typed Name Only",
+      itemsPickedSummary: "Should fail",
+      clientOperationId: `op-manual-unassigned-${crypto.randomUUID()}`,
+    });
+    fail("dispatcher partial override without tech assignment should be rejected");
+  } catch (err) {
+    const message = String(err?.message ?? err);
+    if (/Assign a technician to this pickup job before the override can work/i.test(message)) {
+      pass("dispatcher partial override blocked until a tech is assigned");
+    } else {
+      fail("dispatcher partial override unassigned wrong error", err);
+    }
+  }
+
   // (a) Assigned/Planned VDO, incomplete, no staging — dispatcher can complete
   await seed(async (db) => {
     await seedAssignedPlannedVdo(db, { id: "pickup-authority_del-manual-zero-stage" });
     await seedPickupToken(db, "pickup-authority_job-manual-1");
+    await seedJobAssignedToTech(db, "pickup-authority_job-manual-1");
   });
-  const dispatcherUid = await ensureAuthUser(
-    DISPATCHER_TEST_EMAIL,
-    DISPATCHER_TEST_PASSWORD,
-  );
-  await seedDispatcherRole(dispatcherUid, { active: true });
+  const dispatcherUid = dispatcherUidForGate;
 
   const zeroStageResult = await recordPickup({
     deliveryOrderId: "pickup-authority_del-manual-zero-stage",
@@ -1280,6 +1323,7 @@ try {
       createdAt: "2026-01-01T00:00:00Z",
       updatedAt: "2026-01-01T00:00:00Z",
     });
+    await seedJobAssignedToTech(db, "pickup-authority_job-manual-1");
   });
   const staged = await recordPickup({
     deliveryOrderId: "pickup-authority_del-manual-staged",

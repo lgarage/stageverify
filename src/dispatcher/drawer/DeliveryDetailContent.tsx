@@ -14,7 +14,12 @@ import {
   listVendorEmailEventsForDelivery,
   listShopStockMappings,
   fetchVendorInvoiceImportById,
+  listTechnicianDayReleasesForDate,
 } from "../firestoreService";
+import {
+  buildJobReleasedToEntries,
+  todayReleaseDateUtc,
+} from "../technicianReleaseHelpers";
 import { useDispatcherPortal } from "../DispatcherPortalContext";
 import {
   formatShopStockPickListForEditor,
@@ -327,6 +332,8 @@ export function DetailContent({
   const [pendingStatusSelection, setPendingStatusSelection] =
     useState<DeliveryStatus | null>(null);
   const [pickupTechnicianName, setPickupTechnicianName] = useState("");
+  const [jobAssignedToTech, setJobAssignedToTech] = useState(false);
+  const [jobAssignmentLoaded, setJobAssignmentLoaded] = useState(false);
   const { vendors: portalVendors } = useDispatcherPortal();
   const liveOccupancy = useLiveZoneOccupancy(Boolean(details));
 
@@ -372,6 +379,31 @@ export function DetailContent({
     () => (details ? buildVendorCommsIssueBody(details) : ""),
     [details],
   );
+
+  const reloadJobAssignment = useCallback(async () => {
+    const jobId = details?.delivery.jobId?.trim() ?? "";
+    if (!jobId) {
+      setJobAssignedToTech(false);
+      setJobAssignmentLoaded(true);
+      return;
+    }
+    try {
+      const releases = await listTechnicianDayReleasesForDate(
+        todayReleaseDateUtc(),
+      );
+      const entries = buildJobReleasedToEntries(releases, []);
+      setJobAssignedToTech((entries.get(jobId) ?? []).length > 0);
+    } catch {
+      setJobAssignedToTech(false);
+    } finally {
+      setJobAssignmentLoaded(true);
+    }
+  }, [details?.delivery.jobId]);
+
+  useEffect(() => {
+    setJobAssignmentLoaded(false);
+    void reloadJobAssignment();
+  }, [reloadJobAssignment, details?.delivery.id]);
 
   const expandVendorCommunications = () => {
     setVendorCommsExpandSignal((value) => value + 1);
@@ -606,18 +638,38 @@ export function DetailContent({
   const showCreditReturnBanner =
     linkedImport != null && isCreditReturnLinkedImport(linkedImport);
 
-  const pickupEligible = isDispatcherPickupEligible(
+  const pickupEligibility = isDispatcherPickupEligible(
     delivery,
     details.items,
-  ).eligible;
+  );
+  const pickupEligible = pickupEligibility.eligible;
+  const pickupIsOverride =
+    pickupEligible && pickupEligibility.readiness.readyForPickup !== true;
   const showCompletePickupCta =
     !showPickupInput &&
     delivery.status !== "picked_up" &&
     delivery.status !== "installed" &&
     pickupEligible;
   const completePickupMissingJob = !delivery.jobId?.trim();
+  const completePickupNeedsTechAssignment =
+    pickupIsOverride &&
+    !completePickupMissingJob &&
+    jobAssignmentLoaded &&
+    !jobAssignedToTech;
+  const completePickupAssignmentPending =
+    pickupIsOverride && !completePickupMissingJob && !jobAssignmentLoaded;
+  const completePickupBlocked =
+    completePickupMissingJob ||
+    completePickupNeedsTechAssignment ||
+    completePickupAssignmentPending;
+
+  const handleJobReleased = async () => {
+    await reloadJobAssignment();
+    await onJobReleased?.();
+  };
 
   const openCompletePickupForm = () => {
+    if (completePickupBlocked) return;
     setPendingStatusSelection("picked_up");
     setShowPickupInput(true);
     requestAnimationFrame(() => {
@@ -932,7 +984,7 @@ export function DetailContent({
                 <JobReleaseToTechnicianPanel
                   jobId={job.id}
                   font={font}
-                  onReleased={onJobReleased}
+                  onReleased={handleJobReleased}
                 />
               ) : null}
               <button
@@ -980,29 +1032,29 @@ export function DetailContent({
                   <button
                     type="button"
                     data-testid="delivery-basics-complete-pickup"
-                    disabled={mutationLoading || completePickupMissingJob}
+                    disabled={mutationLoading || completePickupBlocked}
                     onClick={openCompletePickupForm}
                     style={{
                       marginTop: 8,
                       width: "100%",
                       padding: "12px 16px",
                       borderRadius: 8,
-                      border: `2px solid ${completePickupMissingJob ? "var(--admin-border)" : "#bf0a30"}`,
-                      backgroundColor: completePickupMissingJob
+                      border: `2px solid ${completePickupBlocked ? "var(--admin-border)" : "#bf0a30"}`,
+                      backgroundColor: completePickupBlocked
                         ? "var(--admin-border)"
                         : "#bf0a30",
-                      color: completePickupMissingJob
+                      color: completePickupBlocked
                         ? "var(--admin-text-muted)"
                         : "#fff",
                       fontSize: 15,
                       fontWeight: 800,
                       letterSpacing: "0.03em",
                       cursor:
-                        mutationLoading || completePickupMissingJob
+                        mutationLoading || completePickupBlocked
                           ? "not-allowed"
                           : "pointer",
                       fontFamily: font,
-                      boxShadow: completePickupMissingJob
+                      boxShadow: completePickupBlocked
                         ? "none"
                         : "0 2px 8px rgba(191, 10, 48, 0.3)",
                     }}
@@ -1020,6 +1072,27 @@ export function DetailContent({
                       }}
                     >
                       Link this delivery to a job before completing pickup.
+                    </p>
+                  ) : null}
+                  {completePickupNeedsTechAssignment ? (
+                    <p
+                      data-testid="delivery-basics-complete-pickup-assign-tech-hint"
+                      role="alert"
+                      style={{
+                        margin: "8px 0 0",
+                        padding: "10px 12px",
+                        borderRadius: 6,
+                        backgroundColor: "var(--admin-danger-bg)",
+                        border: "1px solid var(--admin-danger-border)",
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: "var(--admin-danger-text)",
+                        textAlign: "center",
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      Assign a technician to this pickup job before the override
+                      can work.
                     </p>
                   ) : null}
                 </>
