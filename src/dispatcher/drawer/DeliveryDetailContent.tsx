@@ -339,6 +339,7 @@ export function DetailContent({
   const [jobAssignmentLookupKeySeen, setJobAssignmentLookupKeySeen] =
     useState(jobAssignmentLookupKey);
   if (jobAssignmentLookupKey !== jobAssignmentLookupKeySeen) {
+    jobAssignmentRequestRef.current += 1;
     setJobAssignmentLookupKeySeen(jobAssignmentLookupKey);
     setJobAssignedToTech(false);
     setJobAssignmentLoaded(false);
