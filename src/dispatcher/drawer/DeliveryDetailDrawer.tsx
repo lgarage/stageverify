@@ -571,6 +571,7 @@ export function DeliveryDetailDrawer({
 
         <div style={{ padding: "var(--admin-space-5)", flex: 1 }}>
           <DetailContent
+            key={selectedDetails?.delivery.id ?? "none"}
             loading={detailLoading}
             error={detailError}
             details={selectedDetails}

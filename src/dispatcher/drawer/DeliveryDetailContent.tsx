@@ -336,6 +336,10 @@ export function DetailContent({
   const [jobAssignmentLoaded, setJobAssignmentLoaded] = useState(false);
   const jobAssignmentRequestRef = useRef(0);
   const jobAssignmentLookupKey = `${details?.delivery.id ?? ""}:${details?.delivery.jobId?.trim() ?? ""}`;
+  const jobAssignmentLookupKeyRef = useRef(jobAssignmentLookupKey);
+  jobAssignmentLookupKeyRef.current = jobAssignmentLookupKey;
+  const jobAssignmentJobIdRef = useRef(details?.delivery.jobId?.trim() ?? "");
+  jobAssignmentJobIdRef.current = details?.delivery.jobId?.trim() ?? "";
   const [jobAssignmentLookupKeySeen, setJobAssignmentLookupKeySeen] =
     useState(jobAssignmentLookupKey);
   if (jobAssignmentLookupKey !== jobAssignmentLookupKeySeen) {
@@ -391,10 +395,15 @@ export function DetailContent({
   );
 
   const reloadJobAssignment = useCallback(async () => {
+    const lookupKey = jobAssignmentLookupKeyRef.current;
+    const jobId = jobAssignmentJobIdRef.current;
+    if (lookupKey !== jobAssignmentLookupKeyRef.current) return;
     const requestId = ++jobAssignmentRequestRef.current;
-    const jobId = details?.delivery.jobId?.trim() ?? "";
+    const stale = () =>
+      requestId !== jobAssignmentRequestRef.current ||
+      lookupKey !== jobAssignmentLookupKeyRef.current;
     if (!jobId) {
-      if (requestId !== jobAssignmentRequestRef.current) return;
+      if (stale()) return;
       setJobAssignedToTech(false);
       setJobAssignmentLoaded(true);
       return;
@@ -403,18 +412,18 @@ export function DetailContent({
       const releases = await listTechnicianDayReleasesForDate(
         todayReleaseDateUtc(),
       );
-      if (requestId !== jobAssignmentRequestRef.current) return;
+      if (stale()) return;
       const entries = buildJobReleasedToEntries(releases, []);
       setJobAssignedToTech((entries.get(jobId) ?? []).length > 0);
     } catch {
-      if (requestId !== jobAssignmentRequestRef.current) return;
+      if (stale()) return;
       setJobAssignedToTech(false);
     } finally {
-      if (requestId === jobAssignmentRequestRef.current) {
+      if (!stale()) {
         setJobAssignmentLoaded(true);
       }
     }
-  }, [details?.delivery.jobId]);
+  }, []);
 
   useEffect(() => {
     setJobAssignmentLoaded(false);
@@ -683,7 +692,9 @@ export function DetailContent({
     completePickupAssignmentPending;
 
   const handleJobReleased = async () => {
+    const releasedLookupKey = jobAssignmentLookupKeyRef.current;
     await reloadJobAssignment();
+    if (releasedLookupKey !== jobAssignmentLookupKeyRef.current) return;
     await onJobReleased?.();
   };
 
@@ -875,6 +886,7 @@ export function DetailContent({
                 font={font}
                 onRecordPickup={onRecordPickup}
                 pickupConfirmBlocked={completePickupBlocked}
+                pickupNeedsTechAssignment={completePickupNeedsTechAssignment}
                 onUpdateFulfillmentMethod={onUpdateFulfillmentMethod}
                 onUpdateStatus={onUpdateStatus}
                 onRequestStagingAssignment={focusStagingNeededAssignLocation}
@@ -2067,6 +2079,7 @@ function DeliveryStatusControls({
   font,
   onRecordPickup,
   pickupConfirmBlocked,
+  pickupNeedsTechAssignment,
   onUpdateFulfillmentMethod,
   onUpdateStatus,
   onRequestStagingAssignment,
@@ -2080,6 +2093,7 @@ function DeliveryStatusControls({
   font: string;
   onRecordPickup: (technicianName: string, itemsSummary: string) => Promise<void>;
   pickupConfirmBlocked: boolean;
+  pickupNeedsTechAssignment: boolean;
   onUpdateFulfillmentMethod: (
     method: "delivery" | "will_call_pickup",
   ) => Promise<void>;
@@ -2507,6 +2521,27 @@ function DeliveryStatusControls({
               }}
             >
               {pickupError}
+            </p>
+          ) : null}
+          {pickupNeedsTechAssignment && showPickupInput ? (
+            <p
+              data-testid="delivery-status-pickup-assign-tech-hint"
+              role="alert"
+              style={{
+                margin: "0 0 8px",
+                padding: "10px 12px",
+                borderRadius: 6,
+                backgroundColor: "var(--admin-danger-bg)",
+                border: "1px solid var(--admin-danger-border)",
+                fontSize: 13,
+                fontWeight: 700,
+                color: "var(--admin-danger-text)",
+                textAlign: "center",
+                lineHeight: 1.4,
+              }}
+            >
+              Assign a technician to this pickup job before the override can
+              work.
             </p>
           ) : null}
           <div
