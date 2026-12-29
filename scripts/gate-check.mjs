@@ -215,6 +215,17 @@ export function normalizeReviewEvidenceMarkdown(text) {
 }
 
 /**
+ * Drop fenced blocks and inline code spans so examples cannot satisfy presence checks.
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripMarkdownCodeExamples(text) {
+  let stripped = text.replace(/```[\s\S]*?```/g, "");
+  stripped = stripped.replace(/`[^`]*`/g, "");
+  return stripped;
+}
+
+/**
  * Review evidence only — not docs/examples in code spans or fenced blocks.
  * @param {string} rawBody
  * @returns {string}
@@ -224,7 +235,7 @@ export function extractReviewEvidenceText(rawBody) {
     /<!--\s*review-evidence\s*-->([\s\S]*?)<!--\s*\/review-evidence\s*-->/i,
   );
   if (htmlMatch) {
-    return normalizeReviewEvidenceMarkdown(htmlMatch[1].trim());
+    return stripMarkdownCodeExamples(normalizeReviewEvidenceMarkdown(htmlMatch[1].trim()));
   }
 
   const headingRe = /^##\s+Review evidence[ \t]*$/im;
@@ -233,12 +244,10 @@ export function extractReviewEvidenceText(rawBody) {
     const afterHeading = rawBody.slice(headingMatch.index + headingMatch[0].length);
     const nextHeading = afterHeading.search(/^##\s/m);
     const section = nextHeading === -1 ? afterHeading : afterHeading.slice(0, nextHeading);
-    return normalizeReviewEvidenceMarkdown(section.trim());
+    return stripMarkdownCodeExamples(normalizeReviewEvidenceMarkdown(section.trim()));
   }
 
-  let stripped = rawBody.replace(/```[\s\S]*?```/g, "");
-  stripped = stripped.replace(/`[^`]*`/g, "");
-  return stripped;
+  return stripMarkdownCodeExamples(rawBody);
 }
 
 /**

@@ -585,6 +585,67 @@ describe("checkEvidence", () => {
     assert.equal(hasValidSecurityGateId(evidence), true);
   });
 
+  it("fails fenced evidence lines inside ## Review evidence", () => {
+    const body = [
+      "## Review evidence",
+      gateId,
+      "```markdown",
+      "model: grok-4.7-high",
+      "reviewed-commit: abcdef0123456789",
+      "actual model invocation evidence: yes",
+      "```",
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+    const evidence = extractReviewEvidenceText(body);
+    assert.deepEqual(extractGateModelSlugs(evidence), []);
+  });
+
+  it("passes real evidence outside fences inside ## Review evidence", () => {
+    const body = [
+      "## Review evidence",
+      gateId,
+      "Example template (must not count):",
+      "```markdown",
+      "model: cursor-grok-4.6-high",
+      "security-gate-id: bc-00000000-0000-0000-0000-000000000000",
+      "```",
+      REQUIRED_MODEL_LINE,
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, true, result.missing.join("; "));
+  });
+
+  it("fails fenced evidence lines inside HTML review-evidence block", () => {
+    const body = [
+      "<!-- review-evidence -->",
+      bcGateId,
+      "```",
+      "model: grok-4.7-high",
+      "reviewed-commit: abcdef0123456789",
+      "```",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("passes real evidence outside fences in HTML review-evidence block", () => {
+    const body = [
+      "<!-- review-evidence -->",
+      gateId,
+      "```",
+      "model: grok-4.7-high-fast",
+      "```",
+      REQUIRED_MODEL_LINE,
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, true, result.missing.join("; "));
+  });
+
   it("passes ## Review evidence section at end of body", () => {
     const body = [
       "Docs example only: `model: cursor-grok-4.6-high`",
