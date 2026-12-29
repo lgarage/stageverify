@@ -14,7 +14,7 @@ alwaysApply: false
 
 | Phase | Who | When |
 |-------|-----|------|
-| **1 — Implement** | Composer 2.5 Fast (all routine UI and non-UI) | Always. Big visual changes may still use Sol inspect + Composer pixels. |
+| **1 — Implement** | Composer 2.5 **Standard** (`composer-2.5`, fast OFF — not Fast) | Always. Grok 4.7 High orchestrates and reviews. Big visual changes may still use Sol inspect + Composer pixels. |
 | **2 — Review** | Grok reviews all Composer code (including LOW). HIGH: may double as `security-gate-id:` + `model:` if it covers security. Sonnet backup / ladder-5 only. | After the final diff. Record `ladder-step:`. Dropped: solution-verifier, build-checker, ship-verifier, sonnet-instruct, high-risk-adversarial, sonnet-verify. |
 | **3 — Ship** | Orchestrator opens a PR; **Dan** merges and authorizes deploy | Tests + build green. Rollback hash before deploy; smoke after. |
 
@@ -30,7 +30,7 @@ See `model-gates.mdc` § Default model routing (D-92) for full exceptions. Summa
 - **D-50 stuck carve-out (+ D-62 rounds):** Grok implements stuck scope after Agree until ship closes; report `implementer-exception: D-50 stuck scope`.
 - **D-92 Composer-repair takeover:** after Grok reviews the **actual** Composer diff (not the summary), FAIL → Composer gets **one** repair → if the same verified defect remains, Grok takes over **that scope only**. Report `composer-repair-attempt: FAIL`, `grok-takeover:`, `implementer-exception: D-92 Composer-repair takeover`. Does not bypass D-60/Sonnet/D-38. Does not steal Sol visual authority.
 - **D-60 high-risk:** Composer default mechanical builder under Sonnet constraints when capable.
-- **Composer unavailable:** only platform Task rejection of `composer-2.5-fast` (`fallback-from:`) — not “parent already has context.”
+- **Composer unavailable:** only platform Task rejection of `composer-2.5` (`fallback-from:`) — not “parent already has context.” Never dispatch `composer-2.5-fast` when Standard is required.
 - Non-Composer/non-Sol parents MUST Task Composer for simple UI / non-UI, or Task Sol High to inspect+instruct then Composer to implement for visual-judgment UI (D-93) — never `resume: "self"` except D-50 or D-92 Composer-repair takeover.
 - **`ui-implementer: grok-session` is NOT the normal path.** If Grok writes code under an exception, report `implementer-exception:` with exact reason.
 

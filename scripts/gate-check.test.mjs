@@ -17,6 +17,7 @@ import {
   extractGateModelSlugs,
   stripModelSelfReportFields,
   extractReviewEvidenceText,
+  normalizeReviewEvidenceMarkdown,
   extractSecurityGateIdValue,
   hasValidSecurityGateId,
   classifyPath,
@@ -565,6 +566,23 @@ describe("checkEvidence", () => {
     const result = checkEvidence(body, true);
     assert.equal(result.pass, false);
     assert.ok(result.missing.some((m) => m.includes("security-gate-id")));
+  });
+
+  it("passes PR #279-style backtick-wrapped labels inside ## Review evidence", () => {
+    const gateId = "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d";
+    const body = [
+      "## Review evidence",
+      "- `security-gate-id:` bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "- `model:` grok-4.7-high",
+      "- `model:` claude-sonnet-5-thinking-high",
+      "- `reviewed-commit:` abcdef0123456789",
+      "- `actual model invocation evidence:` yes",
+    ].join("\n");
+    const result = checkEvidence(body, true, { requiresSonnetBackup: true });
+    assert.equal(result.pass, true, result.missing.join("; "));
+    const evidence = extractReviewEvidenceText(body);
+    assert.ok(extractGateModelSlugs(evidence).includes("grok-4.7-high"));
+    assert.equal(hasValidSecurityGateId(evidence), true);
   });
 
   it("passes ## Review evidence section at end of body", () => {

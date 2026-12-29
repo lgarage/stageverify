@@ -12,7 +12,9 @@
  *
  * src/** auth heuristic (/auth|session|token|guard|login|pin|role/i) is approximate fail-up.
  *
- * The check does not validate verdict PASS/HIGH — presence-only by design (D-28).
+ * The check does not validate review verdicts (PASS/FAIL/HIGH) or that a model actually ran
+ * with the requested settings — presence-only by design (D-28). Typed PR text is not
+ * trustworthy invocation proof; record `actual model invocation evidence:` separately.
  * The **security-gate-id value** must be a lowercase UUID or `bc-<uuid>`; `NOT RUN`,
  * empty, and junk id values fail.
  *
@@ -195,6 +197,23 @@ export function hasAllowedGateModel(prBody) {
   return extractGateModelSlugs(extractReviewEvidenceText(prBody)).length > 0;
 }
 
+/** Labels that may appear wrapped in Markdown backticks inside review-evidence sections. */
+const REVIEW_EVIDENCE_LABEL_UNWRAP_RE =
+  /(?:^|[\n\r])[\t >*-]*`((?:security-gate-id|model|reviewed-commit|post-review-commits|actual model invocation evidence|model-self-report|context-used|accuracy-verdict|fallback-from):)`\s*/gi;
+
+/**
+ * Canonical review evidence uses plain `label: value` lines (optional `-` list prefix).
+ * Unwrap `` `label:` `` list markers only — not whole-line inline code spans.
+ * @param {string} text
+ * @returns {string}
+ */
+export function normalizeReviewEvidenceMarkdown(text) {
+  return text.replace(REVIEW_EVIDENCE_LABEL_UNWRAP_RE, (match, label) => {
+    const lead = match.startsWith("\n") || match.startsWith("\r") ? "\n" : "";
+    return `${lead}${label} `;
+  });
+}
+
 /**
  * Review evidence only — not docs/examples in code spans or fenced blocks.
  * @param {string} rawBody
@@ -205,7 +224,7 @@ export function extractReviewEvidenceText(rawBody) {
     /<!--\s*review-evidence\s*-->([\s\S]*?)<!--\s*\/review-evidence\s*-->/i,
   );
   if (htmlMatch) {
-    return htmlMatch[1].trim();
+    return normalizeReviewEvidenceMarkdown(htmlMatch[1].trim());
   }
 
   const headingRe = /^##\s+Review evidence[ \t]*$/im;
@@ -214,7 +233,7 @@ export function extractReviewEvidenceText(rawBody) {
     const afterHeading = rawBody.slice(headingMatch.index + headingMatch[0].length);
     const nextHeading = afterHeading.search(/^##\s/m);
     const section = nextHeading === -1 ? afterHeading : afterHeading.slice(0, nextHeading);
-    return section.trim();
+    return normalizeReviewEvidenceMarkdown(section.trim());
   }
 
   let stripped = rawBody.replace(/```[\s\S]*?```/g, "");

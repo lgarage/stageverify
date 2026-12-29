@@ -43,7 +43,7 @@
 - Occupancy map: `mapActiveZoneOccupancyByCode`.
 
 ## § billing
-- **D-94:** Composer 2.5 Fast codes first (ladder 1–5). Grok always reviews all Composer-written code, including LOW. HIGH: that review may double as `security-gate-id:` + `model:` if it covers security. Sonnet 5 is optional backup only (rules / auth/PIN/roles / billing, Grok FAIL/HIGH, ladder-5, or Dan asks). Record `ladder-step:`.
+- **D-94:** Grok 4.7 High (`grok-4.7-high`) orchestrates; Composer 2.5 **Standard** (`composer-2.5`, fast OFF) codes first (ladder 1–5). Grok always reviews all Composer-written code, including LOW. HIGH: that review may double as `security-gate-id:` + `model:` if it covers security. **Sonnet required** on `requiresSonnetBackup()` paths (no optional runs). Also Sonnet on Grok FAIL/HIGH, ladder-5, or Dan asks. Record `ladder-step:`.
 - **Public Firestore writes / CF deploy:** Dan approves merge and deploy. `npm run deploy` (gh-pages) does not ship rules.
 
 ## § backend-critical

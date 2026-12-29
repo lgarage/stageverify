@@ -2,7 +2,9 @@
 /**
  * D-94 — Mechanical ship-evidence preflight (cheap; no model).
  *
- * HIGH class requires a valid security-gate-id and an allowlisted model: line.
+ * HIGH class requires a valid security-gate-id and an allowlisted model: line in
+ * `## Review evidence` or `<!-- review-evidence -->` (plain `label: value` lines;
+ * do not wrap labels in backticks). Presence-only — does not prove a model ran.
  * Dropped tokens (do not require): sonnet-instruct, high-risk-adversarial,
  * sonnet-verify, solution-verifier, build-checker, ship-verifier.
  *
@@ -16,6 +18,7 @@ import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import {
   extractGateModelSlugs,
+  extractReviewEvidenceText,
   hasValidSecurityGateId,
   isAcceptedGrokReviewerSlug,
   REQUIRED_REVIEWER_SLUG,
@@ -49,7 +52,8 @@ function readBody() {
   process.exit(2);
 }
 
-const body = readBody();
+const rawBody = readBody();
+const body = extractReviewEvidenceText(rawBody) || rawBody;
 const shipClass = values.class || "default";
 
 /** @type {Record<string, string[]>} */
