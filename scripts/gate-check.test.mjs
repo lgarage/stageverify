@@ -17,6 +17,7 @@ import {
   extractGateModelSlugs,
   stripModelSelfReportFields,
   extractReviewEvidenceText,
+  stripInlineCodeSpans,
   normalizeReviewEvidenceMarkdown,
   extractSecurityGateIdValue,
   hasValidSecurityGateId,
@@ -677,6 +678,44 @@ describe("checkEvidence", () => {
     ].join("\n");
     const result = checkEvidence(body, true);
     assert.equal(result.pass, true, result.missing.join("; "));
+  });
+
+  it("rejects HTML review-evidence wrapped entirely in inline backticks before real (pending) section", () => {
+    const fakeBlock = [
+      "<!-- review-evidence -->",
+      gateId,
+      "model: grok-4.7-high",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const body = ["`" + fakeBlock + "`", "## Review evidence", "(pending)"].join("\n");
+    const evidence = extractReviewEvidenceText(body);
+    assert.deepEqual(extractGateModelSlugs(evidence), []);
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("does not close a shorter inline span on a suffix of a longer backtick run", () => {
+    const body = ["``model: grok-4.7-high```", gateId].join("\n");
+    assert.ok(!stripInlineCodeSpans("``model: grok-4.7-high```").includes("grok-4.7-high"));
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("keeps sanitized ## Review evidence empty when section is only fenced placeholders", () => {
+    const body = [
+      "## Review evidence",
+      "```",
+      gateId,
+      REQUIRED_MODEL_LINE,
+      "```",
+    ].join("\n");
+    const evidence = extractReviewEvidenceText(body);
+    assert.equal(evidence.trim(), "");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.length > 0);
   });
 
   it("rejects tilde-fenced evidence inside ## Review evidence", () => {

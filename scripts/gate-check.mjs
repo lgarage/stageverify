@@ -279,20 +279,92 @@ export function stripInlineCodeSpans(text) {
         k += 1;
       }
       const closeLen = k - j;
-      if (closeLen === tickLen && (k >= text.length || text[k] !== "`")) {
+      // CommonMark: closing run length must match; neither edge may extend a longer ` run.
+      if (
+        closeLen === tickLen &&
+        (j === 0 || text[j - 1] !== "`") &&
+        (k >= text.length || text[k] !== "`")
+      ) {
         closedAt = k;
         break;
       }
       j += 1;
     }
     if (closedAt === -1) {
-      out += text[i];
-      i += 1;
+      // Fail-closed: unclosed opener drops through EOL so inner labels cannot satisfy the gate.
+      const lineEnd = text.indexOf("\n", i);
+      i = lineEnd === -1 ? text.length : lineEnd;
       continue;
     }
     i = closedAt;
   }
   return out;
+}
+
+/**
+ * @param {string} text
+ * @returns {[number, number][]} [start, end) ranges for inline code spans (unclosed runs through EOL).
+ */
+export function findInlineCodeSpanRanges(text) {
+  /** @type {[number, number][]} */
+  const ranges = [];
+  let i = 0;
+  while (i < text.length) {
+    const tickRun = text.slice(i).match(/^(`+)/);
+    if (!tickRun) {
+      i += 1;
+      continue;
+    }
+    const tickLen = tickRun[1].length;
+    let j = i + tickLen;
+    let closedAt = -1;
+    while (j < text.length) {
+      if (text[j] !== "`") {
+        j += 1;
+        continue;
+      }
+      let k = j;
+      while (k < text.length && text[k] === "`") {
+        k += 1;
+      }
+      const closeLen = k - j;
+      if (
+        closeLen === tickLen &&
+        (j === 0 || text[j - 1] !== "`") &&
+        (k >= text.length || text[k] !== "`")
+      ) {
+        closedAt = k;
+        break;
+      }
+      j += 1;
+    }
+    if (closedAt === -1) {
+      const lineEnd = text.indexOf("\n", i);
+      closedAt = lineEnd === -1 ? text.length : lineEnd;
+    }
+    ranges.push([i, closedAt]);
+    i = closedAt;
+  }
+  return ranges;
+}
+
+/**
+ * @param {number} start
+ * @param {number} end
+ * @param {[number, number][]} inlineRanges
+ * @returns {boolean}
+ */
+function rangeOverlapsInlineCode(start, end, inlineRanges) {
+  return inlineRanges.some(([a, b]) => start < b && end > a);
+}
+
+/**
+ * @param {number} index
+ * @param {[number, number][]} inlineRanges
+ * @returns {boolean}
+ */
+function positionInsideInlineCode(index, inlineRanges) {
+  return inlineRanges.some(([a, b]) => index >= a && index < b);
 }
 
 /**
@@ -311,19 +383,32 @@ export function stripMarkdownCodeExamples(text) {
  * @returns {string}
  */
 export function extractReviewEvidenceText(rawBody) {
-  const bodyForSectionMarkers = stripFencedCodeBlocks(rawBody);
+  const withoutFences = stripFencedCodeBlocks(rawBody);
+  const inlineRanges = findInlineCodeSpanRanges(withoutFences);
 
-  const htmlMatch = bodyForSectionMarkers.match(
-    /<!--\s*review-evidence\s*-->([\s\S]*?)<!--\s*\/review-evidence\s*-->/i,
-  );
-  if (htmlMatch) {
-    return stripMarkdownCodeExamples(normalizeReviewEvidenceMarkdown(htmlMatch[1].trim()));
+  const htmlRe =
+    /<!--\s*review-evidence\s*-->([\s\S]*?)<!--\s*\/review-evidence\s*-->/gi;
+  let htmlInner = null;
+  let htmlMatch;
+  while ((htmlMatch = htmlRe.exec(withoutFences)) !== null) {
+    const blockStart = htmlMatch.index;
+    const blockEnd = blockStart + htmlMatch[0].length;
+    if (!rangeOverlapsInlineCode(blockStart, blockEnd, inlineRanges)) {
+      htmlInner = htmlMatch[1].trim();
+      break;
+    }
+  }
+  if (htmlInner !== null) {
+    return stripMarkdownCodeExamples(normalizeReviewEvidenceMarkdown(htmlInner));
   }
 
-  const headingRe = /^##\s+Review evidence[ \t]*$/im;
-  const headingMatch = headingRe.exec(bodyForSectionMarkers);
-  if (headingMatch) {
-    const afterHeading = bodyForSectionMarkers.slice(
+  const headingRe = /^##\s+Review evidence[ \t]*$/gim;
+  let headingMatch;
+  while ((headingMatch = headingRe.exec(withoutFences)) !== null) {
+    if (positionInsideInlineCode(headingMatch.index, inlineRanges)) {
+      continue;
+    }
+    const afterHeading = withoutFences.slice(
       headingMatch.index + headingMatch[0].length,
     );
     const nextHeading = afterHeading.search(/^##\s/m);
