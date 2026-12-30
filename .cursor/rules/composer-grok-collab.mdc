@@ -1,49 +1,39 @@
 ---
-description: Composer implementer lock (D-92). D-94 dropped solution/build/ship verifier stack.
+description: Composer implementer lock. D-96 coding ladder SSOT in lean-agent-process.mdc.
 alwaysApply: false
 ---
-> **D-94:** Review lanes, merge/deploy, and always-loaded context live in `.cursor/rules/lean-agent-process.mdc`. If this file conflicts, **D-94 wins**. Do not run `sonnet-instruct`, `high-risk-adversarial`, `sonnet-verify`, `solution-verifier`, `build-checker`, or `ship-verifier`.
+> **D-94 / D-96:** Review lanes, merge/deploy, and **coding ladder** live in `.cursor/rules/lean-agent-process.mdc`. If this file conflicts, **lean-agent-process wins**. Do not run `sonnet-instruct`, `high-risk-adversarial`, `sonnet-verify`, `solution-verifier`, `build-checker`, or `ship-verifier`.
 
-# Composer ↔ Grok collaboration (D-43 / D-65)
+# Composer ↔ Grok collaboration
 
-**Dan standing preference (every session):** Risk-based build lock per `model-gates.mdc` § Default model routing (D-92) + § Risk-based routing (D-65). Do **not** auto-stack Solution + UI Playwright + Build Checker + Ship on routine T1. When a Grok lane **does** fire, peer-agree + fix-closure still apply (D-34 — trigger trim ≠ skip agreement). Platform parity (D-20/D-32).
+**Standing preference:** **Grok 4.7 High** (`grok-4.7-high`, fast OFF, 256k) orchestrates; **Composer 2.5 Standard** (`composer-2.5`, fast OFF) implements first. **Grok High Fast is never used.** Repair escalation follows **D-96** in `lean-agent-process.mdc` § Coding ladder — not D-50, stall-advisor, or D-92 Composer-repair takeover.
 
-**D-93 (additive):** When an existing gate invokes a higher-capability model, that model plans and verifies; Composer remains the routine code editor. See `model-gates.mdc` § Capable-model plan → Composer implement → same-model verify (D-93). No new gate triggers; D-60/D-38/D-65/97 unchanged.
-
-## Phases (D-94)
+## Phases
 
 | Phase | Who | When |
 |-------|-----|------|
-| **1 — Implement** | Composer 2.5 **Standard** (`composer-2.5`, fast OFF — not Fast) | Always. Grok 4.7 High orchestrates and reviews. Big visual changes may still use Sol inspect + Composer pixels. |
-| **2 — Review** | Grok reviews all Composer code (including LOW). HIGH: may double as `security-gate-id:` + `model:` if it covers security. Sonnet backup / ladder-5 only. | After the final diff. Record `ladder-step:`. Dropped: solution-verifier, build-checker, ship-verifier, sonnet-instruct, high-risk-adversarial, sonnet-verify. |
-| **3 — Ship** | Orchestrator opens a PR; **Dan** merges and authorizes deploy | Tests + build green. Rollback hash before deploy; smoke after. |
+| **1 — Implement** | Composer 2.5 Standard (fast OFF) | Default. Grok scopes/classifies. Visual-judgment UI: Sol inspect + Composer pixels (D-93). |
+| **2 — Verify + review** | Grok 4.7 High reviews all Composer code (including LOW). HIGH may double as `security-gate-id:` + `model:`. `requiresSonnetBackup()` paths → **`claude-sonnet-5-thinking-high`** in review evidence (CI slug; distinct from ladder latest Sonnet). | After final diff. Record `ladder-step:`. |
+| **3 — Ship** | Orchestrator opens draft PR; **Dan** merges and authorizes deploy | Tests + build green. Rollback before deploy; smoke after. |
 
-**Ship lock (hard STOP — D-92 paired):** Implementer workers (Composer/Sol/Grok-as-D-50/Grok-as-D-92-takeover) never commit, push, or deploy. Orchestrator role owns ship. Grok-as-orchestrator may ship; Grok-as-implementer never ships. Ship permission ≠ implement permission.
+**Ship lock:** Implementer workers never commit, push, or deploy. Orchestrator owns ship.
 
 ## Implementer lock (hard STOP)
 
-See `model-gates.mdc` § Default model routing (D-92) for full exceptions. Summary:
-
-- **Simple UI** (wording, labels, column swaps, obvious CSS, straightforward visibility): **Composer**.
-- **Visual-judgment UI** (theme, contrast, dark/light, a11y, complex layout, major redesign, visual consistency): **Sol authority** — inspect/instruct/verify (D-93); Composer implements after Sol packet. Task uses `gpt-5.6-sol-high` directly (do not attempt Medium as Task). Silent Composer (no Sol inspect+instruct) = **NOT RUN**.
-- **Non-UI:** Composer.
-- **D-50 stuck carve-out (+ D-62 rounds):** Grok implements stuck scope after Agree until ship closes; report `implementer-exception: D-50 stuck scope`.
-- **D-92 Composer-repair takeover:** after Grok reviews the **actual** Composer diff (not the summary), FAIL → Composer gets **one** repair → if the same verified defect remains, Grok takes over **that scope only**. Report `composer-repair-attempt: FAIL`, `grok-takeover:`, `implementer-exception: D-92 Composer-repair takeover`. Does not bypass D-60/Sonnet/D-38. Does not steal Sol visual authority.
-- **D-60 high-risk:** Composer default mechanical builder under Sonnet constraints when capable.
-- **Composer unavailable:** only platform Task rejection of `composer-2.5` (`fallback-from:`) — not “parent already has context.” Never dispatch `composer-2.5-fast` when Standard is required.
-- Non-Composer/non-Sol parents MUST Task Composer for simple UI / non-UI, or Task Sol High to inspect+instruct then Composer to implement for visual-judgment UI (D-93) — never `resume: "self"` except D-50 or D-92 Composer-repair takeover.
-- **`ui-implementer: grok-session` is NOT the normal path.** If Grok writes code under an exception, report `implementer-exception:` with exact reason.
-
-## Pre-edit gate ordering (D-48)
-
-When Solution Verifier is required, PASS/N/A **before first repo write**. Workers must not defer Agree to parent.
+- **Simple UI** (wording, labels, obvious CSS): **Composer 2.5 Standard**.
+- **Visual-judgment UI:** **Sol** inspect/instruct/verify (`gpt-5.6-sol-high`); Composer implements after Sol packet.
+- **Non-UI:** **Composer 2.5 Standard**.
+- **Grok implements** when **D-96** ladder reaches step **3+**, including the repair after Opus review at step 5.
+- **Sonnet reviews and verifies** at ladder step **4**. Sonnet **repairs** at step **6** if Grok’s Opus-stage repair fails.
+- **Opus reviews** at steps **5–6**, **repairs once** at step **7**, and writes Dan’s repair report at step **8**.
+- **Composer unavailable:** only platform Task rejection of `composer-2.5` (`fallback-from:`) — never `composer-2.5-fast` when Standard is required.
+- Non-Composer/non-Sol parents MUST Task **`composer-2.5`** for routine work (fast OFF) — never `resume: "self"` for product code except **D-96** ladder step 3+ Grok repair, step 6 Sonnet repair, or step 7 Opus repair.
+- If Grok writes code under the ladder, report `implementer-exception: D-96 ladder step N`.
 
 ## Evidence
 
-Include evidence lines **only for lanes that fired** (or valid N/A). Do not invent Solution/Build/UI-PW/Ship Task ids for skipped lanes. **D-51** still required for visible UI. High-risk/T3: `sonnet-instruct:` + `high-risk-adversarial:` + `sonnet-verify:` + `security-gate-id` **PROTECTED** (D-60).
-
-On substantive **non-Composer-parent** code/harness ships, also include D-92 lines per `model-gates.mdc` § Default model routing: `orchestrator-model:`, `implementer-model:`, `implementer-exception:` (+ `verifier-model:`, `visual-authority:`, `model-routing-verdict:`, `composer-repair-attempt:`, `grok-takeover:`, `grok-final-verification:` when applicable).
+MODEL EVIDENCE + `ladder-step:` per `lean-agent-process.mdc`. Do not invent dropped verifier Task ids. HIGH review evidence format unchanged.
 
 ## Authority
 
-SSOT mechanics: `model-gates.mdc` § Default model routing (D-92) + § Capable-model plan → Composer implement → same-model verify (D-93) + D-65 lane table (D-36/D-45/Ship, D-50). This file is the plain-language collab lock — it must not reintroduce a mandatory four-Grok stack.
+**SSOT:** `lean-agent-process.mdc` § Model routing + § Coding ladder (D-96). This file is plain-language collab lock only. Historical detail: `model-gates.mdc` (on-demand; retired § 2-fail / § 3-fail / stall-advisor point to SSOT).

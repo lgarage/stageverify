@@ -21,15 +21,15 @@ describe("ui-model-routing.json (D-63 / D-65)", () => {
   });
 
   it("D-65: Composer is simple-UI implementer", () => {
-    assert.equal(routing.simpleUiImplementer, "composer-2.5-fast");
+    assert.equal(routing.simpleUiImplementer, "composer-2.5");
     assert.ok(Array.isArray(routing.simpleUiClass));
     assert.ok(routing.simpleUiClass.includes("wording-only"));
     assert.ok(Array.isArray(routing.visualJudgmentUiClass));
     assert.ok(routing.visualJudgmentUiClass.includes("theme"));
   });
 
-  it("locks verifier to cursor-grok-4.5-high-fast", () => {
-    assert.equal(routing.verifier, "cursor-grok-4.5-high-fast");
+  it("locks verifier to grok-4.7-high Fast OFF", () => {
+    assert.equal(routing.verifier, "grok-4.7-high");
   });
 
   it("records Task allowlist rejection of Medium and Task escalate primary High", () => {
@@ -46,6 +46,7 @@ describe("ui-model-routing.json (D-63 / D-65)", () => {
       assert.notEqual(slug, "composer-2.5-fast");
       assert.notEqual(slug, "composer");
       assert.match(slug, /^gpt-5\.6-sol-/);
+      assert.doesNotMatch(slug, /-fast$/);
     }
   });
 
@@ -56,7 +57,7 @@ describe("ui-model-routing.json (D-63 / D-65)", () => {
 
   it("keeps Sonnet gates listed as unchanged", () => {
     assert.ok(routing.sonnetGatesUnchanged.includes("D-38"));
-    assert.ok(routing.sonnetGatesUnchanged.includes("D-60"));
+    assert.ok(routing.sonnetGatesUnchanged.includes("D-94"));
   });
 
   it("marks silent Composer on visual-judgment as NOT RUN", () => {

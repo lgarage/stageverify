@@ -15,7 +15,7 @@ alwaysApply: false
 3. **Raise conf only with evidence** — investigation, repo/state inspection, tests, deterministic `verify:*`, stronger-model review when that lane’s triggers fire, security review, prod verification, escalation. **D-65:** do **not** buy conf by dispatching premium models solely to raise a number.
 4. **Edits:** conf ≥ 97% before **any** file write (sole skip: mechanical `package.json` version bump in the same ship commit as work already ≥97%).
 5. **Completion:** do **not** emit **DONE** when confAfter < 97%. Report actual conf + uncertainty; prefer **BLOCKED** (needs evidence/Dan) or **PARTIAL** (agent-owned scope unfinished) per `done-signal.mdc` — not FAILED solely for low conf. Pure no-tool one-line Q&A may skip the terminal block; the ≥97% bar binds when emitting **DONE** or on action turns.
-6. **97% does not waive** protected workflows: D-38, D-60, D-50/D-55/D-62, D-65 lane table, D-66 terminal status, security gates, ship gates, D-51/D-42. Those remain independently required when applicable.
+6. **97% does not waive** protected workflows: D-38 HIGH review, **D-96** coding ladder + acceptance verification, `requiresSonnetBackup()` Sonnet backup, D-66 terminal status, security gates, ship gates, D-51/D-42 when visible UI applies. **RETIRED as independent escalation requirements:** D-50/D-55/D-62, D-60 four-pass — superseded by D-96 + D-94 (`lean-agent-process.mdc`).
 7. **Subagents:** a child PASS/Agree is evidence, not a parent conf override. Parent confAfter must reflect parent-evaluated evidence + required gates. Parents must not claim ≥97% solely because a **subagent PASS**ed. **Task prompts:** implementer Task prompts must include `97 rule: ≥97% before edits; child PASS ≠ parent conf/DONE` (platform alwaysApply on nested Tasks is unreliable). Readonly scouts: N/A for edits.
 
 Classify alone may yield ≥97% for unambiguous T0/typo/docs locks (files + acceptance + approach clear).
@@ -24,10 +24,10 @@ Classify alone may yield ≥97% for unambiguous T0/typo/docs locks (files + acce
 
 1. Classify → state archetype/tier/model/confStart.
 2. If conf < 97% → **no edits**; gather evidence (or one focused Dan question). Parallel scouts only for real uncertainty.
-3. Edit only at conf ≥ 97%. When D-36 requires Solution Verifier, also require in-session `solution-verifier:` PASS/N/A **before first write** (D-48). `solution-verifier: N/A` does **not** skip the conf bar.
+3. Edit only at conf ≥ 97%. **RETIRED:** Solution Verifier / D-48 Agree. The conf bar still applies.
 4. Scope persistence: ≥97% holds for the same scope until scope widens, acceptance blurs, or verify/build fails — then re-raise.
 
-Detail: D-48 worker forbid-defer + stuck-task N/A → `model-gates.mdc` § Solution deliberation / D-50. Pre-edit announce → `model-gates.mdc`.
+Detail: **RETIRED:** D-48 Solution Verifier Agree. Repair escalation → `lean-agent-process.mdc` § Coding ladder (D-96). Pre-edit announce → `model-gates.mdc` (on-demand; SSOT ladder in lean-agent-process).
 
 ## Reporting
 
@@ -37,4 +37,4 @@ Session log (optional append): `PROJECT_STATUS/task-confidence-session-log.md`.
 
 ## Relation
 
-Does not replace D-36/D-43 verifier lanes. **D-47/D-69** = honest ≥97% floor for edits **and** confident completion. Platform parity automatic (D-32).
+Does not revive retired D-36 Solution Verifier lanes. **D-47/D-69** = honest ≥97% floor for edits **and** confident completion. Platform parity automatic (D-32).

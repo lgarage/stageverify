@@ -8,11 +8,11 @@ This repo uses the **agent-ops** skill (`~/.cursor/skills/agent-ops`, git `C:\Pr
 
 ## Orchestration profile
 
-- **Profile:** `composer-default` (overrides SKILL.md §10 Sonnet-default) — **name is historical**; routing SSOT is D-92 in `model-gates.mdc` § Default model routing.
-- **Trials:** `.cursor/trials.json` (per-project)
+- **Profile:** `composer-default` (overrides SKILL.md §10 Sonnet-default) — **name is historical**; routing + coding ladder SSOT is **D-96** in `.cursor/rules/lean-agent-process.mdc`.
+- **Trials:** `.cursor/trials.json` — historical results only; not model routing (D-96).
 - **Authority:** This file wins on orchestration; SKILL.md wins on outcome schema and tier table.
 - **Session start / pre-edit / model routing:** `composer-orchestrator.mdc` + `model-gates.mdc` + `confidence-gate.mdc` (D-47/D-69 **97 rule**: honest ≥97% before **every** edit **and** DONE) — do not duplicate here.
-- **3-fail stuck spin (D-50):** 3 consecutive implement+verify fails on same task scope → Grok ↔ Sonnet Agree → Grok implements stuck scope only → Sol visual authority + Composer implement (D-93) / Composer (non-UI) resume after that ship — see `model-gates.mdc` § 3-fail stuck-task escalation.
+- **Repair escalation (D-96):** actionable code/test failures → `lean-agent-process.mdc` § Coding ladder (steps 1–8). **RETIRED:** D-50/D-55/D-62 — superseded-by D-96 in `DECISIONS.md`.
 
 ## During work
 

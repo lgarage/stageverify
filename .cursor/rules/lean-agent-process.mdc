@@ -5,7 +5,7 @@ alwaysApply: true
 
 # StageVerify lean agent process (PR #257 process)
 
-SSOT for review lanes, merge/deploy, and always-loaded rules. **Supersedes D-60 and D-65.** Amends D-92 / D-93 (Composer still codes first; extra model passes run only when this file says so). Older `.cursor/rules/*` files are on-demand — if they conflict with this file, **this file wins**.
+SSOT for review lanes, merge/deploy, coding ladder, and always-loaded rules. **Supersedes D-60 and D-65.** **D-96 (2026-12-30)** is the authoritative repair-escalation ladder; it retires D-50/D-55/D-62 stuck paths, D-92 Composer-repair takeover, stall-advisor (D-19), and Composer 2.5 Fast / Grok 4.5–4.6 Fast routing for implementation. Amends D-92 / D-93 (Composer 2.5 Standard still implements first; extra model passes only when this ladder says so). Older `.cursor/rules/*` are on-demand — if they conflict, **this file wins**.
 
 ## Session start
 
@@ -13,7 +13,7 @@ SSOT for review lanes, merge/deploy, and always-loaded rules. **Supersedes D-60 
 2. Before any work: `git fetch origin main && git pull origin main`, then confirm PR #257 tip `a69dc81c` is an ancestor of HEAD: `git merge-base --is-ancestor a69dc81c HEAD`.
 3. Run `npm run gate:tier` (or `node scripts/gate-check.mjs --classify --files …`) on **planned paths** before coding — **path rules decide tier; Composer self-label never does.**
 4. Open `CURRENT_STATE.md`, `MEMORY.md`, `DECISIONS.md`, or `MODEL_DOSSIER.md` only when the task needs them.
-5. **256k context cap:** no Cursor agent may exceed a **256k** context window (cost beyond that). Use the **standard** context setting. For Grok 4.7: **context=256k, never 500k or max**. Read only the files the job needs. If a job looks like it will approach 256k, **stop** and **hand off to a fresh agent with a short summary** — do not continue.
+5. **256k context cap:** no Cursor agent may exceed a **256k** context window (cost beyond that). Use the **standard** context setting. For Grok 4.7: **context=256k, never 500k or max**. **Latest Sonnet/Opus (ladder):** fast **OFF**; never **1m** or **max** context. If the catalog’s minimum for that model exceeds 256k, use that model’s standard/smallest non-max context and record `context-used:`. If fast-off or context cannot be confirmed → **stop and report**; do not substitute defaults. Read only the files the job needs. If a job looks like it will approach 256k, **stop** and **hand off to a fresh agent with a short summary** — do not continue.
 
 ## One job
 
@@ -23,7 +23,7 @@ One small job / one small PR per agent. Read only the files you need. PR body mu
 
 - `job-type:` one of `firestore-rules/auth` | `money/billing` | `cloud-functions-logic` | `ui-change` | `tests-only` | `ci/gate` | `docs/process`
 - `risk-tier:` `HIGH` | `MEDIUM` | `LOW` (from `gate:tier`, not Composer)
-- `builder-model:` gate-style slug for whoever wrote the diff (implementation worker: **`composer-2.5`** = Composer 2.5 **Standard**, fast **OFF** — never `composer-2.5-fast`; when Grok writes at ladder step 4+, use **`grok-4.7-high`**)
+- `builder-model:` gate-style slug for whoever wrote the diff (implementation worker: **`composer-2.5`** = Composer 2.5 **Standard**, fast **OFF** — never `composer-2.5-fast`; when Grok writes at ladder step **3+**, use **`grok-4.7-high`**; step **6** Sonnet repair → catalog slug e.g. **`claude-sonnet-5-6`**; step **7** Opus repair → **`claude-opus-5-6`**)
 - `ladder-step:`
 - `reviewer-models:` exact allowlisted gate slugs used (e.g. `grok-4.7-high` — Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k) so MODEL EVIDENCE distinguishes Grok versions
 - `model:` in review evidence is the **gate slug only** (example `grok-4.7-high`). The reviewer's self-reported model is a separate line `model-self-report:`. `model-self-report:` does **not** satisfy `model:`. CI does not require `model-self-report:`.
@@ -34,7 +34,7 @@ One small job / one small PR per agent. Read only the files you need. PR body mu
 
 **Builder confidence (97% rule, Dan 2026-10-15; D-95):** Complements D-69 / `.cursor/rules/confidence-gate.mdc` (pre-edit ≥97% before repo writes; terminal **DONE** only when handoff confidence ≥97%). Every builder also states handoff `confidence:` in MODEL EVIDENCE. **Target ≥97%** before handoff. If under 97%, do **not** hand off as fully done: step up the coding ladder (§ Coding ladder) or tighten checks (re-run targeted tests, narrow scope, fix gaps), then re-state `confidence:`; if still under 97%, say so plainly in the PR body and the completion report (terminal **PARTIAL** or **BLOCKED** per `done-signal.mdc` — not **DONE**). **Merge (Spot):** Spot **may** merge without asking Dan only when **all** hold: MODEL EVIDENCE `confidence:` **≥97**; Grok **accuracy** review recorded **PASS** (no FAIL/HIGH findings; missing or NOT RUN → ask Dan); PR CI green; HIGH mechanical evidence (`security-gate-id:`, `model:`, `reviewed-commit:` when HIGH) already satisfied; and `sonnet-ran:` is **no** (when `sonnet-ran:` is **required**, or any Sonnet-backup path per `requiresSonnetBackup()` — rules, auth/PIN/roles, billing/money — Sonnet evidence **and Dan’s approval** are required before merge regardless of confidence). When `confidence:` is **under 97%**, Spot must ask Dan before merge. Deploy authorization unchanged (Dan approves every deploy).
 
-**Sonnet policy (Dan 2026-10-11):** Sonnet stays **required, no end date**, on the same paths as `requiresSonnetBackup()` in `gate-check.mjs`: `firestore.rules`; `src/` or `functions/` paths matching auth/PIN/roles heuristic; billing/money in product paths; plus ladder step 5, Grok FAIL/HIGH finding, or Dan asks. When the gate requires Sonnet, **run it without asking** — no optional Sonnet runs. Every Sonnet run records that run's `job-type:` and `sonnet-unique-findings:` (what Sonnet caught that Grok missed). CI/gate-config-only HIGH does **not** require Sonnet. Vendor-session-gated callables do **not** trigger Sonnet unless the **path** matches that heuristic (do not expand or shrink the heuristic).
+**Sonnet policy (Dan 2026-10-11):** Two distinct Sonnet roles — do not conflate slugs. **(A) CI HIGH backup review** — stays **required, no end date**, only on `requiresSonnetBackup()` paths in `gate-check.mjs` (`firestore.rules`; auth/PIN/roles heuristic in `src/` or `functions/`; billing/money), plus Grok FAIL/HIGH on review, or Dan asks. Evidence slug **`claude-sonnet-5-thinking-high`** only — never use this slug for ladder escalation. **(B) Ladder Sonnet (D-96 steps 4 and 6)** — resolve **latest catalog Sonnet** at runtime (e.g. **`claude-sonnet-5-6`**, fast OFF, never `-fast`/`xhigh`/`1m`/`max`); record the exact slug in MODEL EVIDENCE. Do **not** put the CI backup slug in as ladder Sonnet, or vice versa. When either role requires Sonnet, **run without asking**. Record `job-type:` and `sonnet-unique-findings:` on **(A)** backup reviews only. CI/gate-config-only HIGH does **not** require Sonnet backup. Vendor-session-gated callables do **not** trigger Sonnet unless the **path** matches the heuristic.
 
 **MODEL EVIDENCE tally (Dan only):** After **10 clean jobs of the same `job-type`** (Sonnet ran and caught nothing Grok missed; any Sonnet-only catch resets that type’s count to 0), the tally may **SUGGEST** dropping Sonnet for that type. **Dan decides. Nothing in the harness drops Sonnet automatically.** No counters or auto-switch in CI.
 
@@ -50,38 +50,53 @@ Use `npm run gate:tier` — implementation in `scripts/gate-check.mjs` (`classif
 
 ## Model routing (configured intent)
 
-Resolve exact slugs from Cursor’s model catalog. **Fast must be OFF** for both roles below; never silently substitute account defaults.
+Resolve exact slugs from Cursor’s model catalog at runtime and record them in MODEL EVIDENCE. **Fast OFF** for **every** model on this ladder (Composer, Grok, ladder Sonnet, ladder Opus); never `-fast`, `xhigh`, `1m`, or `max`; never silently substitute account defaults.
+
+**Grok High Fast is never used.** Do not dispatch Grok 4.7 High Fast, Grok 4.6 High Fast, Grok 4.5 High Fast, or any Grok model with Fast ON. Banned slugs include `grok-4.7-high-fast`, `cursor-grok-4.7-high-fast`, `cursor-grok-4.6-high-fast`, and `cursor-grok-4.5-high-fast`. Current Grok routing is **`grok-4.7-high` with Fast OFF** only. If the catalog offers only a High Fast Grok slug, **stop and report**; do not substitute it.
 
 | Role | Model | Gate / record slug | Settings |
 |------|--------|-------------------|----------|
-| **Orchestrator + reviewer** | Grok 4.7 | `grok-4.7-high` | reasoning **HIGH**, fast **OFF**, context **256k** (never 500k/max) |
+| **Orchestrator + reviewer** | Grok 4.7 High, Fast OFF | `grok-4.7-high` | reasoning **HIGH**, fast **OFF**, context **256k** (never 500k/max). **Never** Grok High Fast. |
 | **Implementation worker** | Composer 2.5 Standard | `composer-2.5` | fast **OFF** — **not** Composer 2.5 Fast (`composer-2.5-fast`) |
+| **Ladder Sonnet (steps 4 and 6)** | Latest catalog Sonnet | e.g. `claude-sonnet-5-6` | fast **OFF**; step 4 review+verify; step 6 repair if Grok’s Opus-stage repair fails; record runtime slug |
+| **Ladder Opus (steps 5–8)** | Latest catalog Opus | e.g. `claude-opus-5-6` | fast **OFF**; step 5 review+verify Grok repair; step 6 review Sonnet repair; step 7 one repair; step 8 Dan report; record runtime slug |
 
 Grok scopes the job, classifies risk from planned paths (`npm run gate:tier`), and delegates implementation to Composer. Missing catalog slug or unconfirmed fast-off → **stop and report**; do not proceed on a substitute.
 
-## Coding ladder (Composer first)
+## Coding ladder (D-96 — Composer first, Fast OFF everywhere)
 
-Record the highest step reached in the PR body as `ladder-step: 1` … `ladder-step: 5`.
+**Orchestrator:** **Grok 4.7** (`grok-4.7-high`, reasoning HIGH, fast OFF, context **256k**). **Default implementer:** **Composer 2.5 Standard** (`composer-2.5`, fast OFF). Never `composer-2.5-fast`, **Grok High Fast**, Grok `-fast`, `xhigh`, or 500k/max context on this ladder.
 
-1. **Grok** scopes and classifies; **Composer 2.5 Standard** implements and runs focused checks (build, tests, self-check). Actionable code/test failure = ladder escalation; missing credentials, emulators, or environment setup = **BLOCKED** (not a code failure).
-2. On the **first actionable failure**, Grok diagnoses and gives Composer **one** focused repair attempt.
-3. If Composer still fails, Grok gives **exact, specific** instructions and Composer gets **one** more attempt.
-4. If that fails, Grok writes code for **that specific issue** and verifies it (`builder-model: grok-4.7-high`, `ladder-step: 4`).
-5. Grok escalates to Sonnet **only** after Grok has tried and determined it cannot solve the problem (`ladder-step: 5`).
+Record the **highest** step reached as `ladder-step: 1` … `ladder-step: 8`.
 
-**When Grok writes the fix (step ≥ 4):** the accuracy / HIGH security review must be **independent** — a separate Grok 4.7 review run (`grok-4.7-high`) with its **own** `security-gate-id:` (reviewer agent id, never the implementer’s). Same-session self-review does not satisfy the gate.
+| Step | Role | What happens |
+|------|------|----------------|
+| **1** | Composer 2.5 Standard | Initial implementation **or** first repair after an actionable code/test/review failure. Run focused checks (build, tests). |
+| **2** | Grok 4.7 → Composer 2.5 | Grok verifies Composer’s **actual** diff/tests (not the summary). If FAIL and Grok **can diagnose** → exact repair instructions → Composer implements **once** (record **`ladder-step: 2`** for that diagnosed repair). If that Composer repair fails verification → step **3**. If Grok **cannot diagnose** → step **3**. |
+| **3** | Grok 4.7 | Grok implements **that issue** (`builder-model: grok-4.7-high`) when step-2 Composer repair failed or Grok could not diagnose at step 2. A **separate** Grok 4.7 run verifies that repair. If that verification fails → step **4**. |
+| **4** | Latest Sonnet + Grok 4.7 | Starts when the step-3 repair fails verification. Escalate to latest Sonnet (**`claude-sonnet-5-6`**, Fast OFF) for **review**. If that review does not pass, **Grok 4.7 repairs**. Sonnet **must verify** that Grok’s repair was completed correctly. At this step Sonnet does **not** write the repair. |
+| **5** | Latest Opus + Grok 4.7 | If Sonnet review/verify still fails, escalate to latest Opus (**`claude-opus-5-6`**, Fast OFF) for **review**. **Grok 4.7 repairs**. Opus **must verify** that Grok’s repair was completed correctly. |
+| **6** | Latest Sonnet + Opus | If Grok’s step-5 repair fails Opus verification, **latest Sonnet repairs**. Opus **reviews** Sonnet’s repair. |
+| **7** | Latest Opus | If Sonnet cannot repair, or Opus review of Sonnet’s repair fails, **Opus performs one repair**. A separate Grok 4.7 run verifies that repair (Opus cannot be the sole verifier of its own repair). |
+| **8** | Opus → Dan | If the step-7 repair fails verification → **stop**. **Opus** writes Dan’s report: why the repair failed, and the **next steps Dan must follow** to complete the repair. |
 
-Sonnet stays **required** on existing triggers (`requiresSonnetBackup()` paths; Grok FAIL/HIGH finding; ladder step 5; Dan asks). Sonnet may incur extra cost — if inclusion is unclear, **pause and ask Dan** before an unapproved run; never skip a required Sonnet review silently.
+**BLOCKED (not a ladder step):** missing credentials, emulators, or environment setup — report BLOCKED; do not burn ladder steps.
+
+**Acceptance verification:** Step 1–2 Composer repairs close after Grok 4.7 verifies the actual diff/tests. The step-3 Grok repair closes only after a **separate** Grok 4.7 run verifies it. At step **4**, Sonnet verifies Grok’s repair. At step **5**, Opus verifies Grok’s repair. At step **6**, Opus reviews Sonnet’s repair. At step **7**, a separate Grok 4.7 run verifies Opus’s repair. The model that wrote the repair cannot be the sole verifier of that same repair.
+
+**When Grok, Sonnet, or Opus wrote code (step ≥ 3):** mandatory Grok accuracy / HIGH security review is a **separate** Grok 4.7 run (`grok-4.7-high`) with its **own** `security-gate-id:` — same-session self-review does **not** count. Ladder Sonnet/Opus verification does not replace that HIGH review.
+
+**Retired as current repair paths (historical only):** D-19 stall-advisor; D-50/D-55/D-62; D-60 four-pass; D-92 Composer-repair takeover; Opus 4.6 fallback; Composer 2.5 Fast; Grok 4.5/4.6 Fast implementer routing — see `DECISIONS.md` **superseded-by D-96**.
 
 ## Reviews
 
 - **Composer 2.5 Standard** (`composer-2.5`, fast OFF) does all routine implementation (UI and non-UI). Big visual changes may still use Sol inspect + Composer pixels (on-demand rules).
-- **Grok 4.7 High** (`grok-4.7-high`) is orchestrator and mandatory accuracy reviewer; it does **not** replace Composer as the default implementer unless the coding ladder reaches step 3–4.
+- **Grok 4.7 High** (`grok-4.7-high`, fast OFF) orchestrates and is the mandatory accuracy reviewer; it implements when the **D-96** ladder reaches step **3+**, including the step-5 repair after Opus review. At step **4**, latest Sonnet reviews and verifies Grok’s repair. At step **5**, latest Opus reviews and verifies Grok’s repair. If that fails, step **6** Sonnet repairs and Opus reviews; step **7** Opus repairs once; step **8** Opus reports to Dan.
 - **Parent/orchestrator** checks **scope and stray files only** (planned paths vs diff). The **separate** HIGH/accuracy reviewer does the deep read.
 - Reviewers **cite CI results** instead of re-running full suites unless CI is unavailable. The independent reviewer still reads the **full diff**. CI must still pass; gate-check unchanged.
 - **Grok always reviews all Composer-written code** for accuracy before a PR is marked ready — **every tier, including LOW**.
 - **HIGH:** Grok review may **double** as the required security review if it covers security. Record `security-gate-id:` (lowercase UUID or `bc-<uuid>`) **and** `model: <exact gate slug>` (`model-self-report:` is separate and does not count). Required reviewer: **Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k** — dispatch / `model:` slug **`grok-4.7-high`**. Grandfathered `cursor-grok-4.6-high` only on GitHub PR **#258** or **#259** (mechanical `GATE_PR_NUMBER`). Reject `NOT RUN`, empty, and junk. `-fast`, `xhigh`, 500k/max context, and non-allowlist Grok slugs never count. This **replaces** `sonnet-instruct`, `high-risk-adversarial`, and `sonnet-verify`. If the accuracy review did not cover security, run a separate Grok security review and record the same lines.
-- **Sonnet on rules/auth/billing/money:** record **both** Grok allowlisted `model:` and `claude-sonnet-5-thinking-high` when `requiresSonnetBackup()` applies — **required, no end date** (gate-check enforced). Also Sonnet when Grok returns FAIL/HIGH, ladder step 5, or Dan asks.
+- **Sonnet on rules/auth/billing/money:** record **both** Grok allowlisted `model:` and **`claude-sonnet-5-thinking-high`** when `requiresSonnetBackup()` applies — **required, no end date** (gate-check enforced; **not** the same slug as ladder-step 4/6 latest Sonnet). Also CI backup Sonnet when Grok returns FAIL/HIGH or Dan asks. Ladder Sonnet at steps 4 and 6 uses **`claude-sonnet-5-6`** (or current catalog latest) in MODEL EVIDENCE — Opus is **not** a HIGH security-gate substitute.
 - **MEDIUM / LOW:** Grok accuracy review. No `security-gate-id` unless the change is HIGH.
 - **Dropped:** `solution-verifier`, `build-checker`, `ship-verifier`. Do not run them.
 - **UI screenshots:** only for **big** visual changes (theme, contrast, complex layout, redesign). Not for copy, labels, or small CSS.
@@ -132,7 +147,7 @@ CI on every PR must pass: `npm ci`, app build, functions build (committed `funct
 4. A **rollback point** (commit hash / prior CF revision) before every deploy, and a **smoke test** after.
 5. **No gate bypass.** Do not use `GATE_SKIP`, `--no-verify`, or forged ids to skip HIGH review. Local `GATE_SKIP` / `--no-verify` only affect the optional pre-push hook — **CI `gate-check` always runs** and never honors `GATE_SKIP`.
 6. One small job / one small PR per agent; MODEL EVIDENCE + notes in the PR body including `ladder-step:`, `confidence:`, and `context-used:`.
-7. **256k context cap** — standard context only; stop and hand off before approaching the limit.
+7. **256k context cap** — Grok 4.7 stays at 256k / standard only; stop and hand off before approaching the limit. Latest Sonnet/Opus ladder runs follow § Session start context rules (Fast OFF; never 1m/max).
 
 ## Merge and deploy
 

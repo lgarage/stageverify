@@ -116,11 +116,11 @@
       "tags": [
         "critical-reviewer"
       ],
-      "title": "§ Critical Reviewer — Grok 4.5 Fast",
+      "title": "§ Critical Reviewer — Grok 4.7 High, Fast OFF",
       "file": "PROJECT_STATUS/MODEL_DOSSIER.md",
       "startLine": 146,
       "endLine": 156,
-      "anchor": "## Critical Reviewer — Grok 4.5 Fast"
+      "anchor": "## Critical Reviewer — Grok 4.7 High, Fast OFF"
     },
     {
       "id": "work-verifier",
@@ -138,22 +138,22 @@
       "tags": [
         "ship-verifier"
       ],
-      "title": "§ Ship Verifier — Grok 4.5 Fast",
+      "title": "§ Ship Verifier — RETIRED",
       "file": "PROJECT_STATUS/MODEL_DOSSIER.md",
       "startLine": 167,
       "endLine": 174,
-      "anchor": "## Ship Verifier — Grok 4.5 Fast"
+      "anchor": "## Ship Verifier — RETIRED"
     },
     {
       "id": "stall-advisor",
       "tags": [
         "stall-advisor"
       ],
-      "title": "§ Stall Advisor — Grok 4.5 Fast",
+      "title": "§ Stall Advisor — RETIRED",
       "file": "PROJECT_STATUS/MODEL_DOSSIER.md",
       "startLine": 175,
-      "endLine": 182,
-      "anchor": "## Stall Advisor — Grok 4.5 Fast"
+      "endLine": 180,
+      "anchor": "## Stall Advisor — RETIRED"
     },
     {
       "id": "ui-ux-routing",
