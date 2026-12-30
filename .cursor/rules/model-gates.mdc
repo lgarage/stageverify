@@ -341,7 +341,7 @@ Task({
 1. **Implement** — Composer (simple/non-UI, or visual-judgment after Sol instruct — D-93); mechanical build/verify; D-51 on visible UI.
 2. **Review** — Grok 4.7 accuracy review of Composer code. HIGH may double as security review.
 3. **Repair failures** — D-96 ladder.
-4. **Ship** — orchestrator opens draft PR. Build Checker and Ship Verifier are RETIRED.
+4. **Ship** — orchestrator opens the PR. After required checks and reviews pass, D-97 merges and deploys verified updates. Build Checker and Ship Verifier are RETIRED.
 
 **Evidence:** MODEL EVIDENCE + `ladder-step:` per SSOT. Do not invent Solution/Build/Ship Task ids.
 

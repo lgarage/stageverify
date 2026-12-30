@@ -2,7 +2,7 @@
 description: Ship / merge / deploy sequence. D-97: auto-merge and auto-deploy after required checks; no routine Dan approval.
 alwaysApply: false
 ---
-> **D-94:** Review lanes, merge/deploy, and always-loaded context live in `.cursor/rules/lean-agent-process.mdc`. If this file conflicts, **D-94 wins**. Do not run `sonnet-instruct`, `high-risk-adversarial`, `sonnet-verify`, `solution-verifier`, `build-checker`, or `ship-verifier`.
+> **D-94 / D-97:** Review lanes, merge/deploy, and always-loaded context live in `.cursor/rules/lean-agent-process.mdc`. If this file conflicts, **lean-agent-process.mdc wins**. Merge and deploy follow **D-97**. Do not run `sonnet-instruct`, `high-risk-adversarial`, `sonnet-verify`, `solution-verifier`, `build-checker`, or `ship-verifier`.
 
 # Ship Loop (stageverify)
 

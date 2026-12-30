@@ -48,7 +48,7 @@ Cloud and iPhone Composer sessions read the same `.cursor/rules/` from the repo.
 | Exception | Why | Desktop equivalent |
 |-----------|-----|-------------------|
 | Secrets in Environments UI | Agent cannot tap dashboard; Dan sets secrets once (step 3 above) | `.env.local` on Mac |
-| Branch-only / no `main` push | Default cloud workflow unless **mobile UI (D-27)** or prompt allows push | Direct push from desktop |
+| Merge after branch checks (D-97) | After required checks and reviews pass, merge to `main` and verify the merge. Do not ask Dan to approve. | Same rule — all clients |
 | **Merge+deploy (D-97)** | After required checks and reviews pass, auto-merge and auto-deploy verified updates. Do not ask Dan to approve. | Same rule — all clients |
 | Remote Control for prod ship | Full gh-pages deploy + `:prod` verify often from Mac | Local `npm run deploy` |
 
