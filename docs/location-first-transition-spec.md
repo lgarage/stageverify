@@ -225,7 +225,7 @@ Open pickup checklist:
 
 ---
 
-## § Phase 2 — Privacy hardening (backend; Sonnet-gated; EXPLICIT DAN APPROVAL required before deploy)
+## § Phase 2 — Privacy hardening (backend; Sonnet-gated; D-97 auto-deploy after required checks)
 
 **Goal:** Make "vendor sees only their delivery" true **at the data layer** before any new vendor surface ships (D1). Extends the away-107 findings (`PROJECT_STATUS/archives/security-scan-2026-07-04-invoice.md`). **Deliberately feature-free** so failures are unambiguous.
 

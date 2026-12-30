@@ -619,7 +619,7 @@ Future agents **must** read this section before implementation.
 
 ```
 C3-A: COMPLETE
-C3-B: COMPLETE / LIVE; C3-C.1 code ready (deploy pending Dan); C3-C.2 deferred; NEXT after deploy = C3-C.2 or C3-D
+C3-B: COMPLETE / LIVE; C3-C.1 code ready (historical note: deploy was pending Dan; current authority is D-97); C3-C.2 deferred; NEXT after deploy = C3-C.2 or C3-D
 ```
 
 Update the Status table when each phase ships; keep amend wording in sync with `PROJECT_STATUS/DECISIONS.md`.*
