@@ -6,7 +6,13 @@
   "homepage": "https://lgarage.github.io/stageverify",
   "scripts": {
     "dev": "vite",
+    "dev:isolated-test": "vite --mode isolated-test",
     "build": "tsc -b && vite build",
+    "build:isolated-test": "tsc -b && vite build --mode isolated-test",
+    "preview:isolated-test": "vite preview --mode isolated-test",
+    "test:isolated-test-config": "npx tsx scripts/test-isolated-test-config.mjs",
+    "smoke:isolated-test-server": "node scripts/smoke-isolated-test-server.mjs",
+    "emulators:isolated-test": "firebase emulators:start --only auth,firestore,functions --project demo-stageverify-isolated",
     "build:functions": "npm run build --prefix functions",
     "predeploy": "npm run build",
     "deploy": "node scripts/deploy-gh-pages.mjs",

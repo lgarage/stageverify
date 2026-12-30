@@ -4,11 +4,15 @@ export const VENDOR_CF_WARMUP_ABORT_MS = 8000;
 
 export const VENDOR_LOGIN_CF_KEEPALIVE_MS = 1500;
 
-export const RESOLVE_LOCATION_SCAN_PIN_URL =
-  "https://us-central1-stageverify-db.cloudfunctions.net/resolveLocationScanPin";
+import { getHttpCallableUrl } from "./stageverifyIsolatedTest";
 
-export const GET_VENDOR_RUN_DELIVERIES_URL =
-  "https://us-central1-stageverify-db.cloudfunctions.net/getVendorRunDeliveries";
+export const RESOLVE_LOCATION_SCAN_PIN_URL = getHttpCallableUrl(
+  "resolveLocationScanPin",
+);
+
+export const GET_VENDOR_RUN_DELIVERIES_URL = getHttpCallableUrl(
+  "getVendorRunDeliveries",
+);
 
 declare global {
   interface Window {
