@@ -74,6 +74,38 @@ function isPrivateOrLoopbackIpv4(octets: number[]): boolean {
   return false;
 }
 
+/** RFC1918 private LAN only — excludes loopback, link-local, IPv6, and public addresses. */
+export function isStrictPrivateLanIpv4(socketHost: string): boolean {
+  const ipv4 = parseIpv4(normalizeEmulatorHostForSocket(socketHost));
+  if (!ipv4) return false;
+  const [a, b] = ipv4;
+  if (a === 10) return true;
+  if (a === 172 && b !== undefined && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+export function validateStrictPrivateLanIpv4Bind(rawHost: string): string | null {
+  const host = normalizeEmulatorHostForSocket(rawHost.trim());
+  if (!host) {
+    return "Private LAN bind refused: host is empty.";
+  }
+  const asIpv4 = parseIpv4(host);
+  if (!asIpv4) {
+    return (
+      "Private LAN bind refused: must be a private LAN IPv4 address " +
+      "(10.x, 172.16–31.x, or 192.168.x) — not IPv6, hostname, loopback, or link-local."
+    );
+  }
+  if (!isStrictPrivateLanIpv4(host)) {
+    return (
+      "Private LAN bind refused: must be RFC1918 private IPv4 only " +
+      "(not loopback, link-local, or public internet)."
+    );
+  }
+  return null;
+}
+
 function parseIpv4(host: string): number[] | null {
   if (!/^(\d{1,3})(\.\d{1,3}){3}$/.test(host)) return null;
   const parts = host.split(".");

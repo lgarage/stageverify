@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   EMULATOR_PORTS,
-  validateEmulatorHost,
+  validateStrictPrivateLanIpv4Bind,
 } from "../src/stageverifyIsolatedTest.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -33,23 +33,27 @@ function loadTls() {
   };
 }
 
-function isPrivateLanIpv4(host) {
-  return validateEmulatorHost(host) === null && !/^127\./.test(host) && host !== "localhost";
-}
-
-/** Fail closed: only accept Host/SNI for the bound LAN address and this proxy port. */
+/** Fail closed: only accept Host for the bound LAN IPv4 and this proxy port (no foreign SNI/Host claims). */
 export function isAllowedIsolatedProxyHost(hostHeader, bindHost, listenPort) {
   if (!hostHeader || typeof hostHeader !== "string") {
     return false;
   }
   const first = hostHeader.split(",")[0].trim().toLowerCase();
   const bind = bindHost.trim().toLowerCase();
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(bind)) {
+    return false;
+  }
   const allowed = new Set([
     bind,
     `${bind}:${listenPort}`,
     `[${bind}]:${listenPort}`,
   ]);
   return allowed.has(first);
+}
+
+function rejectMisdirectedUpgrade(req, socket) {
+  socket.write("HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\n\r\n");
+  socket.destroy();
 }
 
 function proxyHttpRequest(clientReq, clientRes, targetPort, bindHost) {
@@ -89,6 +93,10 @@ function startHttpsProxy(bindHost, port, targetPort, tls) {
     proxyHttpRequest(req, res, targetPort, bindHost),
   );
   server.on("upgrade", (req, socket, head) => {
+    if (!isAllowedIsolatedProxyHost(req.headers.host, bindHost, targetPort)) {
+      rejectMisdirectedUpgrade(req, socket);
+      return;
+    }
     const upstream = httpRequest({
       hostname: LOOPBACK,
       port: targetPort,
@@ -130,15 +138,9 @@ function main() {
     console.error("Refusing wildcard bind. Use your specific private LAN IPv4 only.");
     process.exit(1);
   }
-  const hostReason = validateEmulatorHost(bindHost);
-  if (hostReason) {
-    console.error(hostReason);
-    process.exit(1);
-  }
-  if (!isPrivateLanIpv4(bindHost)) {
-    console.error(
-      "STAGEVERIFY_ISOLATED_LAN_BIND must be a private LAN IPv4 for iPhone testing (not loopback).",
-    );
+  const bindReason = validateStrictPrivateLanIpv4Bind(bindHost);
+  if (bindReason) {
+    console.error(bindReason);
     process.exit(1);
   }
 

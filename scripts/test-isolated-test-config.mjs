@@ -10,6 +10,8 @@ import {
   validateEmulatorHost,
   validateIsolatedTestBoot,
   validateIsolatedViteModePairing,
+  isStrictPrivateLanIpv4,
+  validateStrictPrivateLanIpv4Bind,
 } from "../src/stageverifyIsolatedTest.ts";
 
 const MISSING_HOST_MESSAGE =
@@ -162,9 +164,23 @@ function testFlagParsing() {
   assert.equal(isIsolatedTestModeFromEnv({ VITE_STAGEVERIFY_ISOLATED_TEST: "0" }), false);
 }
 
+function testStrictPrivateLanIpv4() {
+  assert.equal(isStrictPrivateLanIpv4("192.168.1.50"), true);
+  assert.equal(isStrictPrivateLanIpv4("10.0.0.1"), true);
+  assert.equal(isStrictPrivateLanIpv4("172.16.0.1"), true);
+  assert.equal(isStrictPrivateLanIpv4("127.0.0.1"), false);
+  assert.equal(isStrictPrivateLanIpv4("169.254.1.1"), false);
+  assert.equal(isStrictPrivateLanIpv4("8.8.8.8"), false);
+  assert.equal(isStrictPrivateLanIpv4("::1"), false);
+  assert.match(validateStrictPrivateLanIpv4Bind("127.0.0.1") ?? "", /RFC1918/);
+  assert.match(validateStrictPrivateLanIpv4Bind("fd00::1") ?? "", /IPv6/);
+  assert.equal(validateStrictPrivateLanIpv4Bind("192.168.0.99"), null);
+}
+
 testBootValidation();
 testVitePairing();
 testEmulatorHostValidation();
 testCallableRouting();
 testFlagParsing();
+testStrictPrivateLanIpv4();
 console.log("test-isolated-test-config: PASS");
