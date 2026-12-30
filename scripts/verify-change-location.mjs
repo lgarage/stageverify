@@ -1,7 +1,7 @@
 /**
  * Playwright: Delivery Details Change Location CTA + Staging Map reassignment mode.
  * Confirm→CF path is covered by npm run test:reassign-staging-location (emulators).
- * Live Confirm persistence requires CF deploy (held until Dan approves).
+ * Live Confirm persistence requires CF deploy. After required checks and reviews pass, D-97 deploys that verified CF update automatically.
  *
  * Usage:
  *   npm run dev
