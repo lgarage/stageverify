@@ -54,6 +54,23 @@ function resolveIsolatedDevBindHost(): string | boolean {
         "STAGEVERIFY_ISOLATED_DEV_BIND_HOST must be a specific private LAN IPv4 or 127.0.0.1 — not a wildcard.",
       );
     }
+  if (/\b(stageverify-db|googleapis\.com|cloudfunctions\.net)\b/i.test(explicit)) {
+      throw new Error(
+        "STAGEVERIFY_ISOLATED_DEV_BIND_HOST refused: must be loopback or private LAN, not live Firebase.",
+      );
+    }
+    if (
+      explicit !== "127.0.0.1" &&
+      explicit !== "localhost" &&
+      !/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(explicit) &&
+      !/^192\.168\.\d{1,3}\.\d{1,3}$/.test(explicit) &&
+      !/^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(explicit) &&
+      !/^169\.254\.\d{1,3}\.\d{1,3}$/.test(explicit)
+    ) {
+      throw new Error(
+        "STAGEVERIFY_ISOLATED_DEV_BIND_HOST refused: must be loopback or RFC1918/link-local IPv4.",
+      );
+    }
     return explicit;
   }
   if (process.env.STAGEVERIFY_ISOLATED_DEV_HTTPS === "1") {

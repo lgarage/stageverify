@@ -132,6 +132,7 @@ If HTTPS or the proxy is not running, the app **fails closed** at boot (LAN host
 ```bash
 npm run test:isolated-test-config
 npm run test:isolated-iphone-workflow
+npm run test:isolated-emulator-network
 ```
 
 ## Rollback

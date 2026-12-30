@@ -1,6 +1,6 @@
 import {
   pingVendorCf,
-  RESOLVE_LOCATION_SCAN_PIN_URL,
+  resolveLocationScanPinWarmupUrl,
   shouldSkipVendorCfWarmup,
 } from "./vendorCfWarmupShared";
 
@@ -10,5 +10,5 @@ let lastWarmupStartedAt = 0;
 export function warmupResolveLocationScanPin(): void {
   if (shouldSkipVendorCfWarmup(lastWarmupStartedAt)) return;
   lastWarmupStartedAt = Date.now();
-  pingVendorCf(RESOLVE_LOCATION_SCAN_PIN_URL);
+  pingVendorCf(resolveLocationScanPinWarmupUrl());
 }

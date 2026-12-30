@@ -15,8 +15,10 @@ import {
   getAuthEmulatorUrlForEnv,
   getHttpCallableUrlForEnv,
   getIsolatedInsecureOriginMessage,
+  PRODUCTION_FIREBASE_PROJECT_ID,
   validateIsolatedTestBoot,
 } from "../src/stageverifyIsolatedTest.ts";
+import { isAllowedIsolatedProxyHost } from "./isolated-emulator-tls-proxy.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ISOLATED_ENV = {
@@ -146,6 +148,19 @@ function testInsecureOriginHelper() {
   assert.equal(typeof getIsolatedInsecureOriginMessage, "function");
 }
 
+function testTlsProxyHostValidation() {
+  assert.equal(isAllowedIsolatedProxyHost("192.168.1.50:9099", "192.168.1.50", 9099), true);
+  assert.equal(isAllowedIsolatedProxyHost("10.0.0.1:5001", "10.0.0.1", 5001), true);
+  assert.equal(isAllowedIsolatedProxyHost("evil.example:9099", "192.168.1.50", 9099), false);
+  assert.equal(isAllowedIsolatedProxyHost(undefined, "192.168.1.50", 9099), false);
+}
+
+function testIsolatedCallableNeverProductionProject() {
+  const url = getHttpCallableUrlForEnv(ISOLATED_ENV, "verifyVendorPin");
+  assert.ok(!url.includes(PRODUCTION_FIREBASE_PROJECT_ID));
+  assert.ok(!url.includes("cloudfunctions.net"));
+}
+
 testDemoQrUsesProductionBuilders();
 testIsolatedQrFailsClosedWithoutOrigin();
 testLanBootRequiresTlsFlag();
@@ -153,4 +168,6 @@ testEmulatorRoutingUsesHttpsWhenConfigured();
 testEmulatorScriptLoopbackOnly();
 testIsolatedWorkflowDocs();
 testInsecureOriginHelper();
+testTlsProxyHostValidation();
+testIsolatedCallableNeverProductionProject();
 console.log("test-isolated-iphone-workflow: PASS");

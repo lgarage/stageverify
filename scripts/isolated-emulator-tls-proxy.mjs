@@ -37,7 +37,29 @@ function isPrivateLanIpv4(host) {
   return validateEmulatorHost(host) === null && !/^127\./.test(host) && host !== "localhost";
 }
 
-function proxyHttpRequest(clientReq, clientRes, targetPort) {
+/** Fail closed: only accept Host/SNI for the bound LAN address and this proxy port. */
+export function isAllowedIsolatedProxyHost(hostHeader, bindHost, listenPort) {
+  if (!hostHeader || typeof hostHeader !== "string") {
+    return false;
+  }
+  const first = hostHeader.split(",")[0].trim().toLowerCase();
+  const bind = bindHost.trim().toLowerCase();
+  const allowed = new Set([
+    bind,
+    `${bind}:${listenPort}`,
+    `[${bind}]:${listenPort}`,
+  ]);
+  return allowed.has(first);
+}
+
+function proxyHttpRequest(clientReq, clientRes, targetPort, bindHost) {
+  if (
+    !isAllowedIsolatedProxyHost(clientReq.headers.host, bindHost, targetPort)
+  ) {
+    clientRes.writeHead(421, { "Content-Type": "text/plain" });
+    clientRes.end("Misdirected request (Host must match STAGEVERIFY_ISOLATED_LAN_BIND)\n");
+    return;
+  }
   const headers = { ...clientReq.headers, host: `${LOOPBACK}:${targetPort}` };
   const upstream = httpRequest(
     {
@@ -63,7 +85,9 @@ function proxyHttpRequest(clientReq, clientRes, targetPort) {
 }
 
 function startHttpsProxy(bindHost, port, targetPort, tls) {
-  const server = createHttpsServer(tls, (req, res) => proxyHttpRequest(req, res, targetPort));
+  const server = createHttpsServer(tls, (req, res) =>
+    proxyHttpRequest(req, res, targetPort, bindHost),
+  );
   server.on("upgrade", (req, socket, head) => {
     const upstream = httpRequest({
       hostname: LOOPBACK,
@@ -132,4 +156,6 @@ function main() {
   );
 }
 
-main();
+if (process.argv[1]?.endsWith("isolated-emulator-tls-proxy.mjs")) {
+  main();
+}
