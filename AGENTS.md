@@ -29,7 +29,7 @@ Bypass exists (advisory-vs-malice; use only when Dan approves): `git push --no-v
 ### Session start
 
 1. Read **PR #257 process** `.cursor/rules/lean-agent-process.mdc` and `PROJECT_STATUS/STATE_SUMMARY.md` before coding. Open `CURRENT_STATE.md`, `MEMORY.md`, or `DECISIONS.md` only when the task needs them.
-2. Before work: **`git fetch origin main && git pull origin main`**, then confirm `a69dc81c` is an ancestor of HEAD (`git merge-base --is-ancestor a69dc81c HEAD`). Run **`npm run gate:tier`** on planned paths before coding (tier from paths, not Composer self-label). **Sonnet** stays required on today’s `requiresSonnetBackup()` paths with **no end date**; harness never auto-drops Sonnet. Dan approves every merge and deploy. Other `.cursor/rules/*` are on-demand.
+2. Before work: **`git fetch origin main && git pull origin main`**, then confirm `a69dc81c` is an ancestor of HEAD (`git merge-base --is-ancestor a69dc81c HEAD`). Run **`npm run gate:tier`** on planned paths before coding (tier from paths, not Composer self-label). **Sonnet** stays required on today’s `requiresSonnetBackup()` paths with **no end date**; harness never auto-drops Sonnet. **D-97:** after required checks and reviews pass on the branch, automatically merge to main and verify the merge; while StageVerify is still being built, automatically deploy verified updates. Do not ask Dan to approve those merges or deployments. Other `.cursor/rules/*` are on-demand.
 3. **Planning questions** (“what’s next”, “what can mobile do”, ranked options): **`git fetch origin main && git pull origin main`** first.
 4. Desktop, mobile Cursor, and cloud VM share the same repo rules (D-32). **Environment is auto-detected (D-35)** — never keyed to Dan saying "phone/mobile". No mobile-lite orchestration.
 5. For scope disputes, load `PROJECT_STATUS/svscope_simple.md` on demand only.
@@ -39,12 +39,12 @@ Bypass exists (advisory-vs-malice; use only when Dan approves): `git push --no-v
 Differs from desktop **only** where physically impossible — document here, not in separate rule files:
 
 - **Secrets** — Dan must set `STAGEVERIFY_TEST_EMAIL`, `STAGEVERIFY_TEST_PASSWORD`, and optional `FIREBASE_TOKEN` in Cursor Environments UI (see below).
-- **Ship to main / gh-pages** — default: feature branch + **draft PR**. **D-94:** Dan approves every merge and deploy (including mobile UI). No auto-merge. No auto-deploy.
+- **Ship to main / gh-pages** — feature branch + PR. **D-97:** after required checks and reviews pass, automatically merge and verify the merge; while StageVerify is still being built, automatically deploy verified updates, including mobile UI. Do not ask Dan to approve those merges or deployments. Required tests, reviews, and security checks stay prerequisites.
 
 ### Ship workflow from cloud
 
-- Prefer a **feature branch + draft PR**. Do **not** push to `main` or merge unless Dan approved (D-94).
-- After Dan approves deploy: `npm run deploy` for the FE bundle; CF/rules only when that approval named those targets. Rollback hash before deploy; smoke after.
+- Prefer a **feature branch + PR**. After required checks and reviews pass on the branch, automatically merge to main and verify the merge (D-97). Do not ask Dan to approve the merge.
+- After the merge is verified, while StageVerify is still being built, automatically deploy the verified update: `npm run deploy` for the FE bundle; CF/rules when those paths changed. Rollback hash before deploy; smoke after. Do not ask Dan to approve the deploy. Missing `FIREBASE_TOKEN` or other required access → report that deploy BLOCKED.
 - **HIGH** (D-94): `firestore.rules`, auth/PIN/roles, **all `functions/` except `lib/`**, billing/money, CI/gate — latest Grok (today `grok-4.7-high`, fast OFF) reviews the final diff; may double as `security-gate-id:` + `model:`. Sonnet backup **`claude-sonnet-5-thinking-high`** on `requiresSonnetBackup()` paths (distinct from D-96 ladder latest Sonnet). **Escalation policy (D-96):** follow from now on; previous escalation policies archived/ignored. Latest Grok orchestrates; latest Composer Standard implements; steps 1–8 in `lean-agent-process.mdc`; record `ladder-step:`.
 
 ### Required secrets (names only — set in Cursor Environments dashboard)

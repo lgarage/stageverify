@@ -1,5 +1,5 @@
 ---
-description: Phone-first UI surfaces. D-94: Dan still approves merge and deploy.
+description: Phone-first UI surfaces. D-97: auto-merge and auto-deploy after required checks.
 alwaysApply: false
 globs: src/**/*Pickup*,src/**/*Receiv*,src/**/*Vendor*,src/**/*LocationScan*
 ---
@@ -18,22 +18,22 @@ Dan asks for a **mobile UI change** — layout, copy, buttons, colors, visibilit
 | Location / scan | `LocationScanPage`, `EntryDisplayPage`, `MobileHubPage` |
 | Public mobile flows | Other public routes exercised on phone (not dispatcher desktop dashboard unless the task explicitly targets its phone-first rendering) |
 
-**Not in scope:** backend-only, Firestore/CF, auth rules, data model — follow normal tier/approval; no auto-deploy if high-risk gate blocks.
+**Not in scope:** backend-only, Firestore/CF, auth rules, data model — follow the normal tier checks; do not deploy if a required high-risk gate is unfixed or NOT RUN.
 
 ## Mandatory completion (all clients — desktop, mobile Cursor, cloud VM)
 
-When implementation is **LOW** and validation passes, open a draft PR and wait for **Dan to approve merge and deploy** (D-94). Do not auto-merge or auto-deploy:
+When implementation is **LOW** and validation passes, open a PR. After required checks and reviews pass, automatically merge, verify the merge, and deploy the verified mobile UI update (D-97). Do not ask Dan to approve that merge or deploy:
 
 1. **Before/after (D-51)** — per `.cursor/rules/ui-before-after.mdc` on the affected mobile route(s) before first edit and after build.
 2. **Build** — `npm run build` clean.
 3. **Verify** — Playwright on the affected mobile route (`verify:pickup`, `verify:vendor-delivered`, demo flow, or route script). UI change without passing verify = not done.
-4. **PR** — feature branch + draft PR. Dan merges.
-5. **Deploy** — only after Dan approves deploy; then `npm run deploy` and confirm live bundle matches `dist/`.
+4. **PR** — feature branch + PR. After required checks and reviews pass, automatically merge and verify the merge.
+5. **Deploy** — after the merge is verified, `npm run deploy` and confirm the live bundle matches `dist/`. Do not ask Dan to approve the deploy.
 6. **Reply** — live URL `https://lgarage.github.io/stageverify` + phone test link (vendor: `product-guardrails.mdc` § Vendor phone test).
 
 ## Hard stops (unchanged)
 
-- **High-risk** paths — STOP before implement per `ship-loop.mdc`; merge/deploy only after Dan approval + security gate when triggered.
+- **High-risk** paths — STOP before implement per `ship-loop.mdc`; merge and deploy only after the required security gate passes.
 - **Build or Playwright fail** — no merge, no deploy.
 - **Security gate HIGH / NOT RUN** when required — blocks push/deploy.
 

@@ -14,7 +14,7 @@ alwaysApply: false
 |-------|-----|------|
 | **1 — Implement** | Composer 2.5 Standard (fast OFF) | Default. Grok scopes/classifies. Visual-judgment UI: Sol inspect + Composer pixels (D-93). |
 | **2 — Verify + review** | Grok 4.7 High reviews all Composer code (including LOW). HIGH may double as `security-gate-id:` + `model:`. `requiresSonnetBackup()` paths → **`claude-sonnet-5-thinking-high`** in review evidence (CI slug; distinct from ladder latest Sonnet). | After final diff. Record `ladder-step:`. |
-| **3 — Ship** | Orchestrator opens draft PR; **Dan** merges and authorizes deploy | Tests + build green. Rollback before deploy; smoke after. |
+| **3 — Ship** | Orchestrator opens the PR; after required checks and reviews pass, automatically merge, verify the merge, and deploy verified updates (D-97). Do not ask Dan to approve that merge or deploy. | Tests + build green. Rollback before deploy; smoke after. |
 
 **Ship lock:** Implementer workers never commit, push, or deploy. Orchestrator owns ship.
 

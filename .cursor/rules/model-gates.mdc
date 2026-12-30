@@ -53,17 +53,17 @@ Required loop (same capable model throughout):
 5. If not PASS: follow the **D-96** ladder. Composer may take one diagnosed repair; after that Grok 4.7 repairs. Sonnet/Opus findings go to Grok 4.7. Sol visual loops stay Sol inspect → Composer pixels → Sol verify.
 6. Stop on **PASS**, D-96 step 8 → Dan with Opus report, or another existing STOP / authorization rule.
 
-Existing stop/takeover/authorization rules that terminate the loop: **D-96** ladder step 8 → Dan with Opus report; D-38 HIGH unfixed / NOT RUN; all-Sol-rejected STOP; explicit Dan CF/rules deploy authorization; 97 rule blocking DONE when confAfter < 97%. **RETIRED:** D-50/D-55/D-62; D-92 takeover; D-60 four-pass.
+Existing stop/takeover/authorization rules that terminate the loop: **D-96** ladder step 8 → Dan with Opus report; D-38 HIGH unfixed / NOT RUN; all-Sol-rejected STOP; D-97 automatic merge and deploy after required checks; 97 rule blocking DONE when confAfter < 97%. **RETIRED:** D-50/D-55/D-62; D-92 takeover; D-60 four-pass.
 
 Does **not** dispatch extra premium models on cheap Composer-only T0/T1 that D-65 already leaves without a higher-model gate. Cheapest-safe routing (D-65) and the 97 rule (D-47/D-69) remain independently required.
 
 Role instances (authority unchanged; implementation typing defaults to Composer):
 - **Composer 2.5 Standard:** normal implementer; receives the instruction packet when a higher-model gate is active.
 - **Grok 4.7 High:** orchestrator and reviewer; inspects evidence; writes Composer instructions when diagnosing; repair implementation at D-96 step 3+.
-- **Grok 4.7 (`grok-4.7-high` — Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k):** D-94 HIGH review — one final-diff security review (`security-gate-id:` + exact `model:` slug). Grandfathered `cursor-grok-4.6-high` only on PR **#258** / **#259**. No `xhigh` / `-fast` / 500k-or-max-context Grok reviewers. Do not run `sonnet-instruct` / Grok adversarial / `sonnet-verify`. **Sonnet 5** is backup/escalation only. Dan still approves every CF/rules deploy.
+- **Grok 4.7 (`grok-4.7-high` — Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k):** D-94 HIGH review — one final-diff security review (`security-gate-id:` + exact `model:` slug). Grandfathered `cursor-grok-4.6-high` only on PR **#258** / **#259**. No `xhigh` / `-fast` / 500k-or-max-context Grok reviewers. Do not run `sonnet-instruct` / Grok adversarial / `sonnet-verify`. **Sonnet 5** is backup/escalation only. Verified CF/rules deploys proceed automatically under D-97 after required checks pass.
 - **Sol (`gpt-5.6-sol-high`):** remains visual UI/UX authority where the existing visual gate applies. Sol inspects screenshots/current UI/reference evidence; writes Composer’s concrete UI instructions; Composer makes the UI edits; Sol inspects the **actual** before/after; Sol writes repair instructions as needed; repeat until Sol explicitly PASSes under existing D-51/D-42/D-63/97 requirements. Silent Composer on visual-judgment UI (no Sol inspect+instruct) = **NOT RUN**. Parent already Sol Medium may implement visual-judgment UI inline. Grok must not self-approve Sol visual pass/fail.
 
-Preserve: universal 97-confidence, D-96 ladder, D-38, D-69, fail-closed, Dan deploy authorization, scope locks, ship/testing requirements.
+Preserve: universal 97-confidence, D-96 ladder, D-38, D-69, fail-closed, D-97 merge/deploy authority, scope locks, ship/testing requirements.
 
 ### Evidence (applicable substantive jobs; no invented Task IDs)
 
@@ -138,7 +138,7 @@ Desktop Cursor, cloud VM, mobile Cursor — identical. No mobile-only routing.
 | T1 UI simple | Composer | D-51 + D-42 + route verify | Grok 4.7 accuracy review; UI judgment-from-log if needed | RETIRED |
 | T1 UI visual-judgment | Composer under Sol instruct (D-93) | D-51 + D-42 + verify + `ui-readability` | Grok 4.7 accuracy review; UI Playwright judgment if needed | RETIRED |
 | T2 moderate/multi-file | Composer | build + verify | Grok 4.7 accuracy review | RETIRED |
-| T3 high-risk | **PROTECTED path** | D-94 Grok 4.7 HIGH review of the final diff + `requiresSonnetBackup()` CI Sonnet when those paths apply → push (CF/rules deploy still need Dan approval). Repair failures → D-96 ladder. | n/a (Ship Verifier dropped) | n/a |
+| T3 high-risk | **PROTECTED path** | D-94 Grok 4.7 HIGH review of the final diff + `requiresSonnetBackup()` CI Sonnet when those paths apply → push, then D-97 auto-merge and auto-deploy after those checks pass. Repair failures → D-96 ladder. | n/a (Ship Verifier dropped) | n/a |
 
 **Hard STOP:** never weaken HIGH Grok review, D-38 evidence, or `requiresSonnetBackup()` via D-65 N/A language. D-60 four-pass is retired.
 
@@ -341,7 +341,7 @@ Task({
 1. **Implement** — Composer (simple/non-UI, or visual-judgment after Sol instruct — D-93); mechanical build/verify; D-51 on visible UI.
 2. **Review** — Grok 4.7 accuracy review of Composer code. HIGH may double as security review.
 3. **Repair failures** — D-96 ladder.
-4. **Ship** — orchestrator opens draft PR. Build Checker and Ship Verifier are RETIRED.
+4. **Ship** — orchestrator opens the PR. After required checks and reviews pass, D-97 merges and deploys verified updates. Build Checker and Ship Verifier are RETIRED.
 
 **Evidence:** MODEL EVIDENCE + `ladder-step:` per SSOT. Do not invent Solution/Build/Ship Task ids.
 

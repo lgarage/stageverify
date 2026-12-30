@@ -32,7 +32,8 @@ record(/security-gate-id:/i.test(lean) && /cursor-grok-4\.6-high/.test(lean), "h
 record(/ladder-step:/i.test(lean) && /Coding ladder/i.test(lean), "coding-ladder");
 record(/sonnet-instruct/i.test(lean) && /replaces/i.test(lean), "d60-replaced");
 record(/No gate bypass/i.test(lean) || /No \*\*gate bypass/i.test(lean), "no-bypass");
-record(/Dan approves every merge/i.test(lean), "dan-approves-merge");
+record(/automatically merge/i.test(lean) && /verify the merge/i.test(lean), "auto-merge-after-branch-verification");
+record(/Do not ask Dan to approve/i.test(lean), "no-routine-dan-merge-approval");
 record(/rollback/i.test(lean) && /smoke/i.test(lean), "rollback-and-smoke");
 
 const stub = read(".cursor/rules/high-risk-sonnet-loop.mdc");

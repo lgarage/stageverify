@@ -6,13 +6,13 @@
 **v0.0.365** — vendor Complete delivery (PR #249). Dan iPhone retest pending.
 
 ## Standing policy
-- **MVP done** — Dan approves every merge/deploy; no auto-merge/deploy.
+- **D-97:** after branch checks/reviews pass, auto-merge, verify the merge, and auto-deploy verified updates while StageVerify is still being built. Do not ask Dan. Escalate only if the ladder is exhausted, access is unavailable, or a preference decision is required.
 - **Risk tier:** `npm run gate:tier` before coding (path rules in `gate-check.mjs`); Composer never self-labels tier.
 - **HIGH:** rules/auth/billing/`functions/` (not `lib/`)/CI gate; ambiguous → HIGH. Reviewer = latest allowlisted Grok (today **`grok-4.7-high`**); `cursor-grok-4.6-high` PR **#258**/**#259** only. Evidence **`model:`** = gate slug (**`model-self-report:`** optional).
 - **256k:** standard window; `context-used:` from Agents context ring or `n/a`.
 - **Escalation (D-96, follow from now on):** only live ladder. Previous escalation policies archived/ignored. Always latest Grok, Composer, Sonnet, and Opus. Fast OFF. **Grok High Fast never used.** Steps 1–8; Opus reports to Dan. CI Sonnet backup only on `requiresSonnetBackup()`.
 - **Review evidence:** plain `label: value` in `## Review evidence` (no backticks on labels).
-- **Gate/process merges:** merge/close/batch open PRs (**#258**/**#259**) before gate changes.
+- **Gate merges:** if `gate-check` would force open-PR re-review, merge/close/batch those PRs first.
 - **CI watch:** builders stop at PR handoff; orchestrator or Spot watches CI.
 
 ## Session start (lean)

@@ -501,7 +501,7 @@ Johnstone already has multi-path PO extraction (`pickPoValue`, tabular/stacked/l
 | **Likely risk tier** | **High-risk** (CF + `firestore.rules` for new collections) |
 | **Likely deploy surface** | Firebase functions + rules; optional Settings UI (gh-pages) |
 | **Prerequisites** | **C3-A** authoritative; preferably C3-B assessed |
-| **Completion status** | **C3-C.1 code ready — deploy pending Dan approval**; archive fields written (`archiveAfterAt`); **automatic archiver deferred**; C3-C.2 (list callable + admin UI) **deferred**; **no Firestore TTL** |
+| **Completion status** | **C3-C.1 code ready — historical note: deploy was pending Dan approval; current merge/deploy authority is D-97**; archive fields written (`archiveAfterAt`); **automatic archiver deferred**; C3-C.2 (list callable + admin UI) **deferred**; **no Firestore TTL** |
 
 ### C3-D — Proposed → active lifecycle + audit + circuit breaker
 
@@ -619,7 +619,7 @@ Future agents **must** read this section before implementation.
 
 ```
 C3-A: COMPLETE
-C3-B: COMPLETE / LIVE; C3-C.1 code ready (deploy pending Dan); C3-C.2 deferred; NEXT after deploy = C3-C.2 or C3-D
+C3-B: COMPLETE / LIVE; C3-C.1 code ready (historical note: deploy was pending Dan; current authority is D-97); C3-C.2 deferred; NEXT after deploy = C3-C.2 or C3-D
 ```
 
 Update the Status table when each phase ships; keep amend wording in sync with `PROJECT_STATUS/DECISIONS.md`.*
