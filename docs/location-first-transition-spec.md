@@ -254,7 +254,7 @@ Open pickup checklist:
 
 **Rollback:** Rules and CF versions revertible **independently**; keep the previous rules file in history; **test the rollback before deploy**.
 
-**Security review requirement:** Sonnet 5 (D-38) gate **mandatory before push**; HIGH blocks. **Deploy of `firestore:rules` + `functions` ONLY with explicit Dan approval** — this spec does not grant it.
+**Security review requirement:** Sonnet 5 (D-38) gate **mandatory before push**; HIGH blocks. After required checks and reviews pass, D-97 automatically deploys verified `firestore:rules` and `functions` updates. Do not ask Dan to approve that deploy.
 
 **Drift review requirement:** Confirm no feature scope leaked into this deliberately feature-free phase.
 
@@ -371,7 +371,7 @@ Open pickup checklist:
 
 **Rollback:** One revertible commit-set; token door unaffected by revert of the PIN door.
 
-**Security review requirement:** Sonnet gate **mandatory** (new PIN/auth surface + CFs); **explicit Dan approval before CF deploy**.
+**Security review requirement:** Sonnet gate **mandatory** (new PIN/auth surface + CFs). After those checks pass, D-97 automatically deploys the verified CF update. Do not ask Dan to approve that deploy.
 
 **Drift review requirement:** Token door and PIN door share **ONE** data path — no forked pickup logic. Do not reintroduce "jobs at scanned spot" as the primary tech filter (superseded by D-40).
 
@@ -427,7 +427,7 @@ Open pickup checklist:
 
 **Rollback:** One revertible commit-set; audit view and CFs additive.
 
-**Security review requirement:** Sonnet gate **mandatory** (shared PIN on a public wall + shell creation = the highest-sensitivity surface after Phase 2); explicit Dan approval before any rules/CF deploy.
+**Security review requirement:** Sonnet gate **mandatory** (shared PIN on a public wall + shell creation = the highest-sensitivity surface after Phase 2). After those checks pass, D-97 automatically deploys verified rules/CF updates. Do not ask Dan to approve that deploy.
 
 **Drift review requirement:** Resolution stayed narrow (capture/flag only) per D5 — **except** Slice A packing-slip checkmark direct mark-received (D-41); flag any other management status-edit creep.
 
@@ -448,7 +448,7 @@ Open pickup checklist:
 
 **Acceptance criteria (Playwright):** provision office receiver → dispatcher Notify → audit log row + email path exercised (fixture or connected Gmail); any-QR + PIN + Catch-all check-in opens waiting-parts hub; negative: no notify when intake off / no checkers / cooldown active / Gmail disconnected.
 
-**Security review requirement:** Sonnet gate **mandatory** (new collection + outbound email CF); explicit Dan approval before rules/CF deploy. Twilio/SMS requires separate Dan approval for secrets.
+**Security review requirement:** Sonnet gate **mandatory** (new collection + outbound email CF). After those checks pass, D-97 automatically deploys verified rules/CF updates. Do not ask Dan to approve that deploy. Twilio/SMS requires separate Dan approval for secrets.
 
 **Sequencing:** May ship in parallel with Slice B once Slice A is live; do not block Slice B audit walk.
 
@@ -486,7 +486,7 @@ Open pickup checklist:
 
 1. All acceptance criteria green **locally**.
 2. gh-pages deploy → `:prod` verify.
-3. For Phases 2/5/6: Sonnet security verdict (**with `security-gate-id`**) **AND explicit Dan approval** before any `firestore:rules` or `functions` deploy — **this spec does NOT grant that approval**.
+3. For Phases 2/5/6: Sonnet security verdict (**with `security-gate-id`**) before any `firestore:rules` or `functions` deploy. After that gate passes, D-97 automatically deploys the verified update. Do not ask Dan to approve that deploy.
 
 ### Rollback
 
@@ -512,7 +512,7 @@ Fable 5 reviews each phase's diff summary against this spec **before the next ph
 - **Sonnet 5 gate** (`claude-sonnet-5-thinking-high` via `security-review` Task per `.cursor/rules/security-review-gate.mdc`) is **mandatory before push** for **Phases 2, 5, and 6** (and any other phase where CF/rules deltas emerge).
 - A valid **`security-gate-id`** (UUID from the Task return) + model line + verdict is required in the completion report — missing id = **NOT RUN** = do not push.
 - **HIGH** findings block push until fixed.
-- **Explicit Dan approval is required before ANY `firestore:rules` or Cloud Functions deploy in this transition — this spec does not grant that approval.** Passing the Sonnet gate is necessary but not sufficient.
+- **D-97:** after required checks and reviews pass, automatically deploy verified `firestore:rules` and Cloud Functions updates in this transition. Do not ask Dan to approve that deploy. Passing the Sonnet gate remains necessary. Missing deploy access is BLOCKED.
 
 ---
 

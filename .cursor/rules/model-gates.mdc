@@ -53,7 +53,7 @@ Required loop (same capable model throughout):
 5. If not PASS: follow the **D-96** ladder. Composer may take one diagnosed repair; after that Grok 4.7 repairs. Sonnet/Opus findings go to Grok 4.7. Sol visual loops stay Sol inspect → Composer pixels → Sol verify.
 6. Stop on **PASS**, D-96 step 8 → Dan with Opus report, or another existing STOP / authorization rule.
 
-Existing stop/takeover/authorization rules that terminate the loop: **D-96** ladder step 8 → Dan with Opus report; D-38 HIGH unfixed / NOT RUN; all-Sol-rejected STOP; explicit Dan CF/rules deploy authorization; 97 rule blocking DONE when confAfter < 97%. **RETIRED:** D-50/D-55/D-62; D-92 takeover; D-60 four-pass.
+Existing stop/takeover/authorization rules that terminate the loop: **D-96** ladder step 8 → Dan with Opus report; D-38 HIGH unfixed / NOT RUN; all-Sol-rejected STOP; D-97 automatic merge and deploy after required checks; 97 rule blocking DONE when confAfter < 97%. **RETIRED:** D-50/D-55/D-62; D-92 takeover; D-60 four-pass.
 
 Does **not** dispatch extra premium models on cheap Composer-only T0/T1 that D-65 already leaves without a higher-model gate. Cheapest-safe routing (D-65) and the 97 rule (D-47/D-69) remain independently required.
 
@@ -138,7 +138,7 @@ Desktop Cursor, cloud VM, mobile Cursor — identical. No mobile-only routing.
 | T1 UI simple | Composer | D-51 + D-42 + route verify | Grok 4.7 accuracy review; UI judgment-from-log if needed | RETIRED |
 | T1 UI visual-judgment | Composer under Sol instruct (D-93) | D-51 + D-42 + verify + `ui-readability` | Grok 4.7 accuracy review; UI Playwright judgment if needed | RETIRED |
 | T2 moderate/multi-file | Composer | build + verify | Grok 4.7 accuracy review | RETIRED |
-| T3 high-risk | **PROTECTED path** | D-94 Grok 4.7 HIGH review of the final diff + `requiresSonnetBackup()` CI Sonnet when those paths apply → push (CF/rules deploy still need Dan approval). Repair failures → D-96 ladder. | n/a (Ship Verifier dropped) | n/a |
+| T3 high-risk | **PROTECTED path** | D-94 Grok 4.7 HIGH review of the final diff + `requiresSonnetBackup()` CI Sonnet when those paths apply → push, then D-97 auto-merge and auto-deploy after those checks pass. Repair failures → D-96 ladder. | n/a (Ship Verifier dropped) | n/a |
 
 **Hard STOP:** never weaken HIGH Grok review, D-38 evidence, or `requiresSonnetBackup()` via D-65 N/A language. D-60 four-pass is retired.
 

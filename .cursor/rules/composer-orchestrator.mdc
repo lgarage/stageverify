@@ -293,7 +293,7 @@ When a feature ships, update `PROJECT_STATUS/CURRENT_STATE.md` AND `roadmap.md` 
 See `security-review-gate.mdc` (model lock + invocation + evidence). Run automatically before push when `backend-write-critical` or auth/T2 — exactly one Task per ship; await before push.
 
 ### T3 / backend-write-critical
-Follow **D-94** + **D-96**: Composer 2.5 Standard implements; one **Grok 4.7** HIGH review on the final diff (`grok-4.7-high`, fast OFF) + **`claude-sonnet-5-thinking-high`** when `requiresSonnetBackup()` paths; coding ladder for repair failures. D-60 four-pass is retired. CF/rules deploy still need explicit Dan approval.
+Follow **D-94** + **D-96**: Composer 2.5 Standard implements; one **Grok 4.7** HIGH review on the final diff (`grok-4.7-high`, fast OFF) + **`claude-sonnet-5-thinking-high`** when `requiresSonnetBackup()` paths; coding ladder for repair failures. D-60 four-pass is retired. After required checks and reviews pass, automatically merge and deploy verified CF/rules updates (D-97). Do not ask Dan to approve that merge or deploy.
 
 ### Workspace rules override global skill
 stageverify workspace rules (`.cursor/rules/`) override the global agent-ops skill where they conflict. When in doubt, follow the workspace rule.
