@@ -14,8 +14,17 @@ Use this mode when Dan needs a **safe** StageVerify UI build that never talks to
 ## Prerequisites (PC)
 
 1. Install deps: `npm ci` and `npm ci --prefix functions`.
-2. Build functions for the emulator: `npm run build:functions`.
-3. Start emulators (separate terminal; **do not** use `npm run dev` for ordinary dev in this workflow):
+2. **JDK 25+** for `firebase-tools` 16.x (Firestore emulator). Ubuntu example:
+
+   ```bash
+   sudo apt-get install -y openjdk-25-jdk-headless
+   export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
+   ```
+
+   Without Java 25, `npm run emulators:isolated-test` exits with  
+   `firebase-tools no longer supports Java version before 25`.
+3. Build functions for the emulator: `npm run build:functions`.
+4. Start emulators (separate terminal; **do not** use `npm run dev` for ordinary dev in this workflow):
 
    ```bash
    npm run emulators:isolated-test
@@ -25,7 +34,9 @@ Use this mode when Dan needs a **safe** StageVerify UI build that never talks to
 
    Ports match `firebase.json`: Auth `9099`, Firestore `8080`, Functions `5001`.
 
-4. Seed emulator data with existing **script** tests/fixtures as needed (e.g. `npm run test:pickup-authority` seeds via emulators). **Do not** run `seedFirestore` or live `cleanup:demo-data` against production.
+5. Seed emulator data with existing **script** tests/fixtures as needed (e.g. `npm run test:pickup-authority` seeds via emulators). **Do not** run `seedFirestore` or live `cleanup:demo-data` against production.
+
+**Cursor Cloud Agent:** same commands from the repo root; install global `firebase-tools` if missing. There is **no** shareable LAN URL for iPhone smoke from the VM — use the PC Wi‑Fi steps below. On-VM browser smoke uses `http://127.0.0.1:5173/stageverify/` only.
 
 ## Run on the development PC
 
