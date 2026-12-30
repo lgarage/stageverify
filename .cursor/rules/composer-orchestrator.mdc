@@ -77,7 +77,7 @@ For any T0 `ui-component` / `css-restyle` or T1 multi-file UI change that affect
 2. **Playwright** — Sol/orchestrator runs the affected route `verify:*` (see below). Must pass locally; run `:prod` after `npm run deploy` when the fix is user-facing on gh-pages.
 3. **Grok UI judgment (D-45/D-65)** — do **not** auto re-run worker-green `verify:*`. Prefer N/A or judgment-from-log; live re-run only when subtle/incomplete/high regression. When the lane fires, PASS required before commit (fix-closure).
 4. **Readable text / contrast (D-42) — PROTECTED** — mechanical asserts on affected selectors. Reuse `scripts/lib/ui-text-contrast-lib.mjs`.
-5. **Then** — mechanical build green; Grok 4.7 accuracy review of Composer code (required, including LOW). **RETIRED:** Build Checker and Ship Verifier (D-94). Commit/push on the feature branch and open a draft PR. Do not merge or deploy unless Dan approved.
+5. **Then** — mechanical build green; Grok 4.7 accuracy review of Composer code (required, including LOW). **RETIRED:** Build Checker and Ship Verifier (D-94). Commit/push on the feature branch and open a PR. After required checks and reviews pass, automatically merge, verify the merge, and deploy verified updates (D-97). Do not ask Dan to approve that merge or deploy.
 
 If Playwright fails, do not commit. Follow the D-96 ladder: Composer gets one repair, then Grok 4.7 verifies the actual diff and tests. Do not blame cache or ask Dan to verify first.
 
@@ -283,7 +283,7 @@ When Dan stated a time window, append **Remaining time options** after cleanup/m
 Skip commit/push only when Dan explicitly says to hold off or work is WIP on a branch.
 
 ### Deploy
-**Always ship without waiting to be asked** — commit, push, deploy per **`ship-loop.mdc`** (authoritative). Version bump per ship-loop Sequence step 0. Default includes gh-pages (frontend) and Firebase (CF, rules) when the change requires it, after the D-94 Grok HIGH review passes (plus CI Sonnet backup on `requiresSonnetBackup()` paths). Deploy still needs Dan’s approval. Skip only on explicit Dan hold, validation failure, WIP branch, or unfixed HIGH from the gate. Rollback: `git revert <hash>` — not holding back ship.
+**Always ship without waiting to be asked** — commit, push, deploy per **`ship-loop.mdc`** (authoritative). Version bump per ship-loop Sequence step 0. Default includes gh-pages (frontend) and Firebase (CF, rules) when the change requires it, after the D-94 Grok HIGH review passes (plus CI Sonnet backup on `requiresSonnetBackup()` paths). D-97: deploy verified updates automatically. Do not ask Dan to approve the deploy. Skip only on explicit Dan hold, validation failure, WIP branch, or unfixed HIGH from the gate. Rollback: `git revert <hash>` — not holding back ship.
 
 ### PROJECT_STATUS updates
 When a feature ships, update `PROJECT_STATUS/CURRENT_STATE.md` AND `roadmap.md` in the **same commit** as the feature code. Keep them in sync — never let code land without updating the project state. Do this inline in the same commit — no separate subagent pass needed.

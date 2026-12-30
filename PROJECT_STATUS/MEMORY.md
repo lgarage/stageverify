@@ -6,7 +6,7 @@
 
 1. **PR #257 process:** `.cursor/rules/lean-agent-process.mdc` + `PROJECT_STATUS/STATE_SUMMARY.md` only at start.
 2. `git fetch origin main && git pull origin main`; `git merge-base --is-ancestor a69dc81c HEAD`. `npm run gate:tier` before coding. Open `CURRENT_STATE.md` / this file / `DECISIONS.md` only when needed.
-3. Grok reviews all Composer code; Sonnet **required** on rules/auth/billing paths (no end date); Dan approves merge/deploy.
+3. Grok reviews all Composer code; Sonnet **required** on rules/auth/billing paths (no end date); **D-97** auto-merge and auto-deploy after required checks and reviews.
 
 **On demand (not session start):** `svscope_simple.md` (scope disputes) · **`PROJECT_STATUS/MVP_PATH.md`** (MVP %, fastest path, planning/priority) · **`npm run away:next -- --packet`** (coding sessions — queue brief + dossier slices first) · `npm run dossier:slice -- --tag <tag>` (MODEL_DOSSIER § — not full file).
 

@@ -32,7 +32,7 @@ One small job / one small PR per agent. Read only the files you need. PR body mu
 - `sonnet-unique-findings:` `Y` or `N` plus brief what
 - `confidence:` builder’s numeric confidence at handoff (integer percent, e.g. `97` — no rounding up)
 
-**Builder confidence (97% rule, Dan 2026-10-15; D-95):** Complements D-69 / `.cursor/rules/confidence-gate.mdc` (pre-edit ≥97% before repo writes; terminal **DONE** only when handoff confidence ≥97%). Every builder also states handoff `confidence:` in MODEL EVIDENCE. **Target ≥97%** before handoff. If under 97%, do **not** hand off as fully done: step up the escalation policy (§ Escalation policy) or tighten checks (re-run targeted tests, narrow scope, fix gaps), then re-state `confidence:`; if still under 97%, say so plainly in the PR body and the completion report (terminal **PARTIAL** or **BLOCKED** per `done-signal.mdc` — not **DONE**). **Merge (Spot):** Spot **may** merge without asking Dan only when **all** hold: MODEL EVIDENCE `confidence:` **≥97**; Grok **accuracy** review recorded **PASS** (no FAIL/HIGH findings; missing or NOT RUN → ask Dan); PR CI green; HIGH mechanical evidence (`security-gate-id:`, `model:`, `reviewed-commit:` when HIGH) already satisfied; and `sonnet-ran:` is **no** (when `sonnet-ran:` is **required**, or any Sonnet-backup path per `requiresSonnetBackup()` — rules, auth/PIN/roles, billing/money — Sonnet evidence **and Dan’s approval** are required before merge regardless of confidence). When `confidence:` is **under 97%**, Spot must ask Dan before merge. Deploy authorization unchanged (Dan approves every deploy).
+**Builder confidence (97% rule, Dan 2026-10-15; D-95, merge authority amended by D-97):** Complements D-69 / `.cursor/rules/confidence-gate.mdc` (pre-edit ≥97% before repo writes; terminal **DONE** only when handoff confidence ≥97%). Every builder also states handoff `confidence:` in MODEL EVIDENCE. **Target ≥97%** before handoff. If under 97%, do **not** hand off as fully done: step up the escalation policy (§ Escalation policy) or tighten checks (re-run targeted tests, narrow scope, fix gaps), then re-state `confidence:`; if still under 97%, say so plainly in the PR body and the completion report (terminal **PARTIAL** or **BLOCKED** per `done-signal.mdc` — not **DONE**). **Merge (D-97):** after the required checks and reviews pass on the branch, automatically merge to main and verify the merge. Do not ask Dan to approve that merge. Under 97% confidence, tighten checks or step the ladder; do not merge until the required bar is met. Sonnet-backup paths and `sonnet-ran:` **required** still need Sonnet evidence before merge. Deploy follows § Merge, deploy, and escalation authority.
 
 **Sonnet policy (Dan 2026-10-11):** Two distinct Sonnet roles — do not conflate slugs. **(A) CI HIGH backup review** — stays **required, no end date**, only on `requiresSonnetBackup()` paths in `gate-check.mjs` (`firestore.rules`; auth/PIN/roles heuristic in `src/` or `functions/`; billing/money), plus Grok FAIL/HIGH on review, or Dan asks. Evidence slug **`claude-sonnet-5-thinking-high`** only — never use this slug for ladder escalation. **(B) Ladder Sonnet (D-96 steps 4 and 6)** — resolve **latest catalog Sonnet** at runtime (e.g. **`claude-sonnet-5-6`**, fast OFF, never `-fast`/`xhigh`/`1m`/`max`); record the exact slug in MODEL EVIDENCE. Do **not** put the CI backup slug in as ladder Sonnet, or vice versa. When either role requires Sonnet, **run without asking**. Record `job-type:` and `sonnet-unique-findings:` on **(A)** backup reviews only. CI/gate-config-only HIGH does **not** require Sonnet backup. Vendor-session-gated callables do **not** trigger Sonnet unless the **path** matches the heuristic.
 
@@ -97,7 +97,7 @@ Record the **highest** step reached as `ladder-step: 1` … `ladder-step: 8`.
 - HIGH Grok review (latest allowlisted Grok High Fast OFF + `security-gate-id:`) stays separate from ladder verification.
 - Away/overnight batches use this same ladder.
 - Planning and Q&A verify loops are not repair escalation.
-- Dan approves every merge and deploy.
+- Escalate to Dan only when this ladder is exhausted (step 8), required access is unavailable, or a product or process decision genuinely requires his preference. Do not ask Dan to approve routine merges or deployments.
 - Do not run extra reviewer swarms beyond this ladder.
 
 **Acceptance verification:** Step 1–2 Composer repairs close after latest Grok verifies the actual diff/tests. The step-3 Grok repair closes only after a **separate** latest-Grok run verifies it. At step **4**, latest Sonnet verifies Grok’s repair. At step **5**, latest Opus verifies Grok’s repair. At step **6**, latest Opus reviews Sonnet’s repair. At step **7**, a separate latest-Grok run verifies Opus’s repair.
@@ -147,7 +147,7 @@ On rules/auth/billing paths add a second line: `model: claude-sonnet-5-thinking-
 
 ### Open PRs before a gate or process merge
 
-Merge or close open PRs before a gate or process change merges, or batch that change into those PRs, so open PRs are not forced into a re-review. As of 2026-10-11, GitHub PRs **#258** and **#259** are open.
+When a gate-check change would force open PRs into a re-review, merge or close those PRs first, or batch the gate change into them. GitHub PRs **#258** and **#259** are merged. A merge/deploy authority docs change that does not alter `gate-check.mjs` does not force unrelated open product PRs closed.
 
 ### CI watch
 
@@ -161,15 +161,26 @@ CI on every PR must pass: `npm ci`, app build, functions build (committed `funct
 
 1. A **real recorded** HIGH review (`security-gate-id:` + `model:` + `reviewed-commit:` when HIGH).
 2. Tests and the build pass before merge.
-3. **Merge:** No auto-merge except **D-95** Spot path (≥97% `confidence:`, Grok accuracy **PASS**, green CI, HIGH evidence when HIGH, `sonnet-ran:` **no**). Under 97% confidence, Spot asks Dan first. Sonnet-backup paths and `sonnet-ran:` **required** still need Sonnet + **Dan** before merge regardless of confidence. **Deploy:** Dan authorizes every deploy. No auto-deploy. Draft PRs are the default from cloud.
+3. **Merge and deploy (D-97):** After a change passes the required checks and reviews on its branch, automatically merge it to main and verify the merge. While StageVerify is still being built, automatically deploy verified StageVerify updates. Automatically deploy verified Rivet updates. Do not ask Dan to approve these merges or deployments. Required tests, code reviews, and security checks stay prerequisites and must not be bypassed.
 4. A **rollback point** (commit hash / prior CF revision) before every deploy, and a **smoke test** after.
 5. **No gate bypass.** Do not use `GATE_SKIP`, `--no-verify`, or forged ids to skip HIGH review. Local `GATE_SKIP` / `--no-verify` only affect the optional pre-push hook — **CI `gate-check` always runs** and never honors `GATE_SKIP`.
 6. One small job / one small PR per agent; MODEL EVIDENCE + notes in the PR body including `ladder-step:`, `confidence:`, and `context-used:`.
 7. **256k context cap** — latest Grok stays at 256k / standard only; stop and hand off before approaching the limit. Latest Composer/Sonnet/Opus ladder runs follow § Session start context rules (Fast OFF; never 1m/max).
 
-## Merge and deploy
+## Merge, deploy, and escalation authority (D-97)
 
-Branch + PR. **Merge (D-95):** Spot may merge without asking Dan only when `confidence:` ≥97, Grok accuracy **PASS**, PR CI green, HIGH evidence when HIGH, and `sonnet-ran:` **no**; under 97%, ask Dan first; Sonnet-backup / `sonnet-ran:` **required** → Sonnet + Dan regardless of confidence. Dan authorizes deploy (gh-pages, Cloud Functions, Firestore rules) separately. After deploy: smoke the path you changed; keep the rollback hash ready.
+This section is the live merge, deploy, and escalation-authority rule. It supersedes D-94 and D-95 wording that required Dan to approve routine merges or deployments.
+
+**Branch verification, then merge.** After a change passes the required checks and reviews on its branch, automatically merge that branch to main and verify the merge completed. Do not ask Dan to approve the merge.
+
+Required prerequisites stay in force. Do not bypass them:
+- required tests, build, and PR CI
+- required code reviews, including Grok accuracy review of Composer-written code
+- required security checks, including HIGH `security-gate-id:` + allowlisted `model:` + `reviewed-commit:` when the path is HIGH, and CI Sonnet backup `claude-sonnet-5-thinking-high` on `requiresSonnetBackup()` paths
+
+**Deploy.** While StageVerify is still being built, automatically deploy verified StageVerify updates after the merge is verified. Deploy only the targets the verified change requires: `npm run deploy` for a frontend bundle; `firebase deploy --only firestore:rules` and/or `--only functions --project stageverify-db` when those paths changed. Docs-only or rules-only changes with no deployed-target impact do not need a product deploy. Automatically deploy verified Rivet updates under the same prerequisites. Do not ask Dan to approve these deployments. Record a rollback point before every deploy and smoke-test after.
+
+**Escalate to Dan only when** the D-96 repair ladder is exhausted, required access is unavailable, or a product or process decision genuinely requires his preference. Missing deploy credentials are unavailable access: report that deploy BLOCKED. Do not skip checks to finish a deploy.
 
 ## Minew / NDA
 

@@ -60,10 +60,10 @@ Does **not** dispatch extra premium models on cheap Composer-only T0/T1 that D-6
 Role instances (authority unchanged; implementation typing defaults to Composer):
 - **Composer 2.5 Standard:** normal implementer; receives the instruction packet when a higher-model gate is active.
 - **Grok 4.7 High:** orchestrator and reviewer; inspects evidence; writes Composer instructions when diagnosing; repair implementation at D-96 step 3+.
-- **Grok 4.7 (`grok-4.7-high` — Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k):** D-94 HIGH review — one final-diff security review (`security-gate-id:` + exact `model:` slug). Grandfathered `cursor-grok-4.6-high` only on PR **#258** / **#259**. No `xhigh` / `-fast` / 500k-or-max-context Grok reviewers. Do not run `sonnet-instruct` / Grok adversarial / `sonnet-verify`. **Sonnet 5** is backup/escalation only. Dan still approves every CF/rules deploy.
+- **Grok 4.7 (`grok-4.7-high` — Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k):** D-94 HIGH review — one final-diff security review (`security-gate-id:` + exact `model:` slug). Grandfathered `cursor-grok-4.6-high` only on PR **#258** / **#259**. No `xhigh` / `-fast` / 500k-or-max-context Grok reviewers. Do not run `sonnet-instruct` / Grok adversarial / `sonnet-verify`. **Sonnet 5** is backup/escalation only. Verified CF/rules deploys proceed automatically under D-97 after required checks pass.
 - **Sol (`gpt-5.6-sol-high`):** remains visual UI/UX authority where the existing visual gate applies. Sol inspects screenshots/current UI/reference evidence; writes Composer’s concrete UI instructions; Composer makes the UI edits; Sol inspects the **actual** before/after; Sol writes repair instructions as needed; repeat until Sol explicitly PASSes under existing D-51/D-42/D-63/97 requirements. Silent Composer on visual-judgment UI (no Sol inspect+instruct) = **NOT RUN**. Parent already Sol Medium may implement visual-judgment UI inline. Grok must not self-approve Sol visual pass/fail.
 
-Preserve: universal 97-confidence, D-96 ladder, D-38, D-69, fail-closed, Dan deploy authorization, scope locks, ship/testing requirements.
+Preserve: universal 97-confidence, D-96 ladder, D-38, D-69, fail-closed, D-97 merge/deploy authority, scope locks, ship/testing requirements.
 
 ### Evidence (applicable substantive jobs; no invented Task IDs)
 

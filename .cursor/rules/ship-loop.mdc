@@ -1,5 +1,5 @@
 ---
-description: Ship / merge / deploy sequence. D-94: Dan approves every merge and deploy; no auto-ship.
+description: Ship / merge / deploy sequence. D-97: auto-merge and auto-deploy after required checks; no routine Dan approval.
 alwaysApply: false
 ---
 > **D-94:** Review lanes, merge/deploy, and always-loaded context live in `.cursor/rules/lean-agent-process.mdc`. If this file conflicts, **D-94 wins**. Do not run `sonnet-instruct`, `high-risk-adversarial`, `sonnet-verify`, `solution-verifier`, `build-checker`, or `ship-verifier`.
@@ -14,11 +14,11 @@ Classify every change by **file path** BEFORE implementation. SSOT: `.cursor/rul
 
 | Tier | Paths | Review | Merge / deploy |
 |------|-------|--------|----------------|
-| **HIGH** | `firestore.rules`; auth/PIN/roles; **all Cloud Functions under `functions/` except `functions/lib/`** (D-28); billing/money; CI/gate config | One Grok review of the final diff → `security-gate-id:` + `model: grok-4.7-high` (+ `claude-sonnet-5-thinking-high` when `requiresSonnetBackup()` paths) | Dan approves merge **and** deploy |
-| **MEDIUM** | Other backend or multi-file | One cheap Grok review | Dan approves merge **and** deploy |
-| **LOW** | UI, copy, docs | Grok accuracy review of Composer code (required) | Dan approves merge **and** deploy |
+| **HIGH** | `firestore.rules`; auth/PIN/roles; **all Cloud Functions under `functions/` except `functions/lib/`** (D-28); billing/money; CI/gate config | One Grok review of the final diff → `security-gate-id:` + `model: grok-4.7-high` (+ `claude-sonnet-5-thinking-high` when `requiresSonnetBackup()` paths) | Auto-merge and auto-deploy after those checks pass (D-97) |
+| **MEDIUM** | Other backend or multi-file | One cheap Grok review | Auto-merge and auto-deploy after those checks pass (D-97) |
+| **LOW** | UI, copy, docs | Grok accuracy review of Composer code (required) | Auto-merge after those checks pass; deploy only if a deployed target changed (D-97) |
 
-**No auto-merge. No auto-deploy.** Cloud default is a draft PR. Ambiguous → HIGH. Do not run the retired D-60 four-pass loop.
+**D-97:** after required checks and reviews pass on the branch, automatically merge to main and verify the merge. While StageVerify is still being built, automatically deploy verified updates. Do not ask Dan to approve those merges or deployments. Required tests, reviews, and security checks stay prerequisites. Ambiguous → HIGH. Do not run the retired D-60 four-pass loop.
 
 ### Edge rulings
 
@@ -28,7 +28,7 @@ Classify every change by **file path** BEFORE implementation. SSOT: `.cursor/rul
 - Root `package.json` ordinary dependency bump: **LOW**; `scripts` / deploy wiring, `firebase.json`, or firebase SDK major: **HIGH**.
 - Gate HIGH unfixed or **NOT RUN** blocks merge. No `GATE_SKIP` / `--no-verify` bypass.
 
-**Workspace:** commit on the feature branch; open a draft PR. **Dan** merges and authorizes deploy. `lean-agent-process.mdc` is SSOT when this file conflicts.
+**Workspace:** commit on the feature branch; open a PR. After required checks and reviews pass, automatically merge and verify the merge. `lean-agent-process.mdc` is SSOT when this file conflicts.
 
 ## Sequence (full ship)
 
@@ -37,8 +37,8 @@ Classify every change by **file path** BEFORE implementation. SSOT: `.cursor/rul
 2. **Security gate** (when triggered) — **before push**; one Task per `security-review-gate.mdc`. Fix HIGH before continuing. No push until subagent returns; no Composer self-review substitute.
 3. `git status` — stage **only** task-related files.
 4. Conventional commit (`feat:`, `fix:`, `chore:`, `refactor:`, `docs:`).
-5. `git push` the feature branch — must succeed. Open / update a **draft PR**. Do **not** push to `main` or merge unless Dan approved.
-6. **Deploy** — only after Dan approves deploy:
+5. `git push` the feature branch — must succeed. Open / update the PR. After required checks and reviews pass, automatically merge to main and verify the merge. Do not ask Dan to approve the merge.
+6. **Deploy** — after the merge is verified, while StageVerify is still being built, automatically deploy the verified update. Do not ask Dan to approve the deploy:
    - Frontend bundle: **`npm run deploy`** (GitHub Pages). Confirm Pages build status **`built`** (not just gh-pages branch push).
    - Firestore rules: `firebase deploy --only firestore:rules --project stageverify-db`
    - Cloud Functions: `firebase deploy --only functions --project stageverify-db` (or scoped function names)
@@ -73,7 +73,7 @@ When `npm run away:next -- --packet` includes **`gateWarnings`** (from `PROJECT_
 
 ## Backend deploy (high-risk tier)
 
-Deploy Firebase targets only when Dan's approval covered deploy AND the security gate passed (§ Two-tier ship model). Commands: `firebase deploy --only firestore:rules --project stageverify-db` · `firebase deploy --only functions --project stageverify-db` (or scoped names). **Hard stop:** gate HIGH unfixed or NOT RUN — do not push/deploy regardless of approval.
+Deploy Firebase targets when the verified change requires them AND the security gate passed (§ Three-tier ship model). Do not ask Dan to approve that deploy. Commands: `firebase deploy --only firestore:rules --project stageverify-db` · `firebase deploy --only functions --project stageverify-db` (or scoped names). **Hard stop:** gate HIGH unfixed or NOT RUN — do not merge or deploy. Missing `FIREBASE_TOKEN` or other required access → report that deploy BLOCKED.
 
 ## When to skip
 

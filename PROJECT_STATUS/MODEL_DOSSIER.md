@@ -44,11 +44,11 @@
 
 ## § billing
 - **D-94 + D-96:** Grok 4.7 High orchestrates; Composer 2.5 Standard codes first (ladder steps 1–8). Grok reviews all Composer code including LOW. HIGH may double as `security-gate-id:` + `model:`. **CI Sonnet backup** `claude-sonnet-5-thinking-high` on `requiresSonnetBackup()` paths. Step 4 Sonnet reviews Grok repair; step 5 Opus reviews Grok repair; step 6 Sonnet repairs; step 7 Opus repairs; step 8 Opus reports to Dan. Record `ladder-step:`.
-- **Public Firestore writes / CF deploy:** Dan approves merge and deploy. `npm run deploy` (gh-pages) does not ship rules.
+- **Public Firestore writes / CF deploy:** after required checks and reviews pass, auto-merge and auto-deploy the verified update (D-97). `npm run deploy` (gh-pages) does not ship rules.
 
 ## § backend-critical
 - **D-94 HIGH:** Grok reviews the final diff (**Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k** → `model: grok-4.7-high`). That review may double as `security-gate-id:` + `model:` if it covers security. Grandfathered `cursor-grok-4.6-high` only on PR **#258** / **#259**. Replaces `sonnet-instruct` / `high-risk-adversarial` / `sonnet-verify`. CI Sonnet backup `claude-sonnet-5-thinking-high` on `requiresSonnetBackup()` paths. Repair escalation is the **D-96** ladder + `ladder-step:` in `lean-agent-process.mdc`.
-- Dan approves every merge and every CF/rules deploy. Rollback hash before deploy; smoke after. No gate bypass.
+- After required checks and reviews pass, automatically merge and deploy verified updates (D-97). Do not ask Dan to approve those merges or deployments. Rollback hash before deploy; smoke after. No gate bypass.
 - SSOT: `.cursor/rules/lean-agent-process.mdc`; discovery: `node scripts/verify-high-risk-loop-discovery.mjs`.
 
 ## § agent-lessons (2026-06-02 — pickup portal arc)
