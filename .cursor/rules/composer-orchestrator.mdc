@@ -40,7 +40,7 @@ Follow `.cursor/rules/parallel-agent-strategy.mdc` (**building ≠ max parallel*
 Before presenting architectural suggestions, rule edits, away plans, or roadmap answers, run `.cursor/rules/answer-quality.mdc` — cross-check authoritative sources and adjacent rules; Dan should not have to ask for a review loop.
 
 ## Pre-Action Clarification Gate
-High-risk per ship-loop.mdc § Two-tier ship model (firestore.rules, CF deploy, auth, secrets, migrations) → state plan + tier and get Dan's approval BEFORE implementation. Fast-safe → build without asking. Still ask one focused question when scope is genuinely ambiguous.
+High-risk per ship-loop.mdc § Three-tier ship model (firestore.rules, CF deploy, auth, secrets, migrations) → state plan + tier and get Dan's approval BEFORE implementation. Fast-safe → build without asking. Still ask one focused question when scope is genuinely ambiguous. After required checks and reviews pass, merge and deploy follow D-97; do not ask Dan to approve that merge or deploy.
 
 ## Scope Discipline
 - Do **exactly** what was asked. Nothing more.
