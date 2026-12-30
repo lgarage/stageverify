@@ -472,6 +472,30 @@ try {
 
   const noSpotWarn = page.getByTestId("vendor-no-spot-warn");
   record("location no-spot warning visible", await noSpotWarn.isVisible());
+  const pickSpotBtn = page.getByTestId("vendor-pick-spot");
+  record(
+    "location hub Assign location visible",
+    (await pickSpotBtn.isVisible()) &&
+      ((await pickSpotBtn.textContent()) ?? "").trim() === "Assign location",
+  );
+  const hubOutlineOk = async (locator, label) => {
+    const metrics = await locator.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        borderWidth: parseFloat(style.borderTopWidth),
+        borderStyle: style.borderStyle,
+        borderRadius: parseFloat(style.borderRadius),
+      };
+    });
+    record(
+      `${label} uses 2px outlined border (12px radius)`,
+      metrics.borderStyle === "solid" &&
+        metrics.borderWidth >= 1.9 &&
+        metrics.borderRadius >= 11.5,
+      `width=${metrics.borderWidth}px radius=${metrics.borderRadius}px`,
+    );
+  };
+  await hubOutlineOk(pickSpotBtn, "hub Assign location");
   const deliverBtn = page.getByTestId("vendor-mark-delivered");
   const disabled = await deliverBtn.isDisabled();
   const label = ((await deliverBtn.textContent()) || "").trim();
@@ -481,10 +505,24 @@ try {
     `label=${label}`,
   );
   record(
-    "location CTA copy asks dispatch",
-    /Ask dispatch for a staging spot/i.test(label),
+    "location CTA copy asks vendor for the spot",
+    /Say which spot you used/i.test(label),
     label,
   );
+  await hubOutlineOk(deliverBtn, "hub Mark Delivered CTA");
+  const hubBackBtn = page
+    .locator('[data-testid="vendor-hub-footer"] button')
+    .filter({ hasText: "← Back" });
+  if (await hubBackBtn.isVisible().catch(() => false)) {
+    await hubOutlineOk(hubBackBtn, "hub Back");
+  }
+  await pickSpotBtn.click();
+  record(
+    "location spot picker opens",
+    await page.getByTestId("vendor-spot-pick-flow").isVisible(),
+  );
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await page.waitForTimeout(400);
   record(
     "location Report a Problem still available",
     await page.getByTestId("vendor-report-problem").isVisible(),
@@ -715,6 +753,7 @@ try {
       poNumber: "PO-100",
       stagingLocationCodes: ["G2"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: false,
       items: [{ id: "item-a", description: "Air handler", qtyOrdered: 1 }],
     },
@@ -727,6 +766,7 @@ try {
       poNumber: "PO-200",
       stagingLocationCodes: ["S1-A"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: true,
       items: [{ id: "item-b", description: "Thermostat", qtyOrdered: 4 }],
     },
@@ -739,6 +779,7 @@ try {
       poNumber: "PO-300",
       stagingLocationCodes: ["G1"],
       hasAssignableSpot: true,
+      hasRecordedSpot: true,
       vendorPhysicalDropoffConfirmed: false,
       items: [{ id: "item-c", description: "Condensing unit", qtyOrdered: 1 }],
     },

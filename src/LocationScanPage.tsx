@@ -25,9 +25,12 @@ import {
 } from "./phase2CallableClients";
 import type {
   DeliveryDetails,
+  DeliveryOrder,
   JobVendorDeliverySummary,
+  StagingLocation,
   VendorRunDeliverySummary,
 } from "./dispatcher/models";
+import { VendorSpotPickFlow } from "./VendorSpotPickFlow";
 import {
   LocationScanPinGate,
   type LocationScanPinVerifiedPayload,
@@ -108,7 +111,6 @@ import {
   orderVendorJobsDeliveredLast,
   partitionVendorRunDeliveries,
   patchVendorRunCompleteRows,
-  vendorRunCanComplete,
 } from "./dispatcher/vendorJobListOrder";
 import { filterVendorRunDeliveriesBySearch } from "./dispatcher/vendorRunListSearch";
 import { reduceVendorCompleteConfirm } from "./dispatcher/vendorCompleteConfirm";
@@ -286,6 +288,8 @@ function LocationScanPageInner() {
   const [vendorRunIssueReportedIds, setVendorRunIssueReportedIds] = useState<
     Set<string>
   >(new Set());
+  const [vendorRunSpotPickDetails, setVendorRunSpotPickDetails] =
+    useState<DeliveryDetails | null>(null);
   const [vendorRunCompletedExpanded, setVendorRunCompletedExpanded] =
     useState(false);
   const [vendorRunSearchQuery, setVendorRunSearchQuery] = useState("");
@@ -1396,6 +1400,7 @@ function LocationScanPageInner() {
 
   const handlePinSessionExpired = useCallback(() => {
     setDeliveryDetails(null);
+    setVendorRunSpotPickDetails(null);
     setDeliveries([]);
     setVendorRunDeliveries([]);
     vendorRunDetailsCacheRef.current = createVendorRunDetailsCache();
@@ -1458,6 +1463,98 @@ function LocationScanPageInner() {
       prev.has(deliveryId) ? new Set() : new Set([deliveryId]),
     );
   };
+
+  const patchVendorRunRowSpotRecorded = useCallback(
+    (deliveryId: string, locationCode: string) => {
+      const normalizedCode = locationCode.trim();
+      setVendorRunDeliveries((previous) => {
+        const next = previous.map((row) => {
+          if (row.deliveryId !== deliveryId) return row;
+          const codes = normalizedCode
+            ? [
+                normalizedCode,
+                ...row.stagingLocationCodes.filter(
+                  (code) => code.trim().toUpperCase() !== normalizedCode.toUpperCase(),
+                ),
+              ]
+            : row.stagingLocationCodes;
+          return {
+            ...row,
+            hasRecordedSpot: true,
+            stagingLocationCodes: codes,
+          };
+        });
+        if (vendorId) {
+          const runSession = getVendorRunPinSession(vendorId);
+          writeVendorRunDeliveriesCache(vendorId, {
+            deliveries: next,
+            scannedStagingLocationCode: scannedCode ?? "",
+            vendorName: runSession?.vendorName,
+          });
+        }
+        return next;
+      });
+      setExpandedDeliveryIds((previous) => {
+        const next = new Set(previous);
+        next.add(deliveryId);
+        return next;
+      });
+    },
+    [scannedCode, vendorId],
+  );
+
+  const openVendorRunSpotPickOnList = useCallback(
+    async (deliveryId: string) => {
+      if (!vendorId) return;
+      if (!bridgeVendorRunSessionToDelivery(vendorId, deliveryId)) {
+        handlePinSessionExpired();
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const { getDeliveryDetailsPublicForVendorReceive } =
+          await loadVendorScanFirestore();
+        const details =
+          await getDeliveryDetailsPublicForVendorReceive(deliveryId);
+        if (!details) {
+          setError("Could not load delivery.");
+          return;
+        }
+        setVendorRunSpotPickDetails(details);
+        setExpandedDeliveryIds((previous) => {
+          const next = new Set(previous);
+          next.add(deliveryId);
+          return next;
+        });
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Could not open spot picker.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [handlePinSessionExpired, vendorId],
+  );
+
+  const handleVendorRunSpotPickRecorded = useCallback(
+    (updated: DeliveryOrder, location: StagingLocation) => {
+      patchVendorRunRowSpotRecorded(updated.id, location.code);
+      if (vendorId) {
+        const token = getVendorRunSessionToken(vendorId);
+        if (token) {
+          invalidateVendorRunDetailsCache(
+            vendorRunDetailsCacheRef.current,
+            token,
+            updated.id,
+          );
+        }
+      }
+      setVendorRunSpotPickDetails(null);
+    },
+    [patchVendorRunRowSpotRecorded, vendorId],
+  );
 
   const handleVendorRunComplete = async (deliveryId: string) => {
     if (!vendorId) return;
@@ -1671,6 +1768,7 @@ function LocationScanPageInner() {
     setExpandedDeliveryIds(new Set());
     setVendorRunIssueTarget(null);
     setVendorRunIssueReportedIds(new Set());
+    setVendorRunSpotPickDetails(null);
     setDeliveryDetails(null);
     setError(null);
     setPinSubmitError(null);
@@ -2065,7 +2163,7 @@ function LocationScanPageInner() {
           ? "Still loading…"
           : "Loading deliveries…";
     const renderVendorRunCard = (row: VendorRunDeliverySummary) => {
-      const canComplete = vendorRunCanComplete(row);
+      const canComplete = row.hasRecordedSpot === true;
       const expanded = expandedDeliveryIds.has(row.deliveryId);
       const delivered = row.vendorPhysicalDropoffConfirmed;
       const fulfillmentLabel = deriveVendorOrderFulfillmentLabel({
@@ -2117,7 +2215,7 @@ function LocationScanPageInner() {
                 expanded={expanded}
                 warning={
                   !delivered && !canComplete
-                    ? "No spot — ask dispatch"
+                    ? "Say which spot you used"
                     : undefined
                 }
               />
@@ -2205,16 +2303,16 @@ function LocationScanPageInner() {
                 </p>
               )}
               {!delivered && (
-                <div className="space-y-2.5 border-t border-border bg-bg-surface p-3">
+                <div className="vendor-run-actions border-t border-border bg-bg-surface p-3">
                   {vendorCompleteConfirmId === row.deliveryId ? (
                     <div
-                      className="space-y-2.5"
+                      className="flex flex-col gap-4"
                       data-testid={`vendor-run-complete-confirm-${row.deliveryId}`}
                     >
                       <p className="text-center text-sm font-semibold text-[#fde68a]">
                         Complete this delivery?
                       </p>
-                      <div className="vendor-run-complete-actions flex gap-3">
+                      <div className="vendor-run-complete-actions flex gap-4">
                         <button
                           type="button"
                           disabled={loading || !hasVendorRunSession}
@@ -2226,12 +2324,15 @@ function LocationScanPageInner() {
                         </button>
                         <button
                           type="button"
-                          disabled={!canComplete || loading || !hasVendorRunSession}
+                          disabled={
+                            row.hasRecordedSpot !== true ||
+                            loading ||
+                            !hasVendorRunSession
+                          }
                           onClick={() =>
                             handleVendorCompleteConfirmYes(row.deliveryId)
                           }
                           className="action-btn action-btn-delivered flex-1 disabled:opacity-40"
-                          style={{ backgroundColor: "#047857" }}
                           data-testid={`vendor-run-complete-confirm-yes-${row.deliveryId}`}
                         >
                           {loading ? "Completing…" : "Confirm completion"}
@@ -2239,32 +2340,46 @@ function LocationScanPageInner() {
                       </div>
                     </div>
                   ) : (
-                    <div className="vendor-run-complete-actions flex gap-3">
-                      <button
-                        type="button"
-                        disabled={loading || !hasVendorRunSession}
-                        onClick={() => setExpandedDeliveryIds(new Set())}
-                        className="action-btn action-btn-secondary flex-1 disabled:opacity-50"
-                        data-testid={`vendor-run-cancel-${row.deliveryId}`}
-                      >
-                        Cancel / Back
-                      </button>
-                      <button
-                        type="button"
-                        disabled={loading || !hasVendorRunSession}
-                        onClick={() => {
-                          if (!canComplete) {
-                            setError("No assigned spot — ask dispatch.");
-                            return;
+                    <div className="flex flex-col gap-4">
+                      {row.hasRecordedSpot !== true && (
+                        <button
+                          type="button"
+                          disabled={loading || !hasVendorRunSession}
+                          onClick={() =>
+                            void openVendorRunSpotPickOnList(row.deliveryId)
                           }
-                          handleVendorCompleteTap(row.deliveryId);
-                        }}
-                        className="action-btn action-btn-delivered flex-1 disabled:opacity-40"
-                        style={{ backgroundColor: "#047857" }}
-                        data-testid={`vendor-run-complete-${row.deliveryId}`}
-                      >
-                        Complete delivery
-                      </button>
+                          className="action-btn vendor-run-assign-location w-full text-base font-bold tracking-wide disabled:opacity-50"
+                          data-testid={`vendor-run-pick-spot-${row.deliveryId}`}
+                        >
+                          Assign location
+                        </button>
+                      )}
+                      <div className="vendor-run-complete-actions flex gap-4">
+                        <button
+                          type="button"
+                          disabled={loading || !hasVendorRunSession}
+                          onClick={() => setExpandedDeliveryIds(new Set())}
+                          className="action-btn action-btn-secondary flex-1 disabled:opacity-50"
+                          data-testid={`vendor-run-cancel-${row.deliveryId}`}
+                        >
+                          Cancel / Back
+                        </button>
+                        <button
+                          type="button"
+                          disabled={loading || !hasVendorRunSession}
+                          onClick={() => {
+                            if (!canComplete) {
+                              void openVendorRunSpotPickOnList(row.deliveryId);
+                              return;
+                            }
+                            handleVendorCompleteTap(row.deliveryId);
+                          }}
+                          className="action-btn action-btn-delivered flex-1 disabled:opacity-40"
+                          data-testid={`vendor-run-complete-${row.deliveryId}`}
+                        >
+                          Complete delivery
+                        </button>
+                      </div>
                     </div>
                   )}
                   <button
@@ -2278,7 +2393,7 @@ function LocationScanPageInner() {
                         vendorName: runSession?.vendorName ?? "Vendor",
                       })
                     }
-                    className="min-h-11 w-full rounded-xl border border-[#fbbf24]/60 bg-[#fbbf24]/10 px-4 py-2.5 text-sm font-bold text-[#fde68a] transition active:scale-[0.99] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fbbf24]"
+                    className="vendor-run-report-issue disabled:opacity-50"
                     data-testid={`vendor-run-report-issue-${row.deliveryId}`}
                   >
                     Report an issue
@@ -2286,7 +2401,7 @@ function LocationScanPageInner() {
                 </div>
               )}
               {delivered && (
-                <div className="space-y-3 border-t border-border bg-bg-surface p-3">
+                <div className="vendor-run-delivered-actions space-y-3 border-t border-border bg-bg-surface p-3">
                   {fulfillmentLabel === "Partial" && (
                     <p
                       className="text-center text-sm font-semibold"
@@ -2313,7 +2428,7 @@ function LocationScanPageInner() {
                         vendorName: runSession?.vendorName ?? "Vendor",
                       })
                     }
-                    className="min-h-11 w-full rounded-xl border border-[#fbbf24]/60 bg-[#fbbf24]/10 px-4 py-2.5 text-sm font-bold text-[#fde68a] transition active:scale-[0.99] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fbbf24]"
+                    className="vendor-run-report-issue disabled:opacity-50"
                     data-testid={`vendor-run-report-issue-${row.deliveryId}`}
                   >
                     Report an issue
@@ -2427,6 +2542,14 @@ function LocationScanPageInner() {
                   }
                 />
               </Suspense>
+            )}
+            {vendorRunSpotPickDetails && (
+              <VendorSpotPickFlow
+                delivery={vendorRunSpotPickDetails.delivery}
+                scannedLocationCode={scannedCode ?? branding.code ?? null}
+                onRecorded={handleVendorRunSpotPickRecorded}
+                onClose={() => setVendorRunSpotPickDetails(null)}
+              />
             )}
           </>
         }
@@ -2817,6 +2940,7 @@ function LocationScanPageInner() {
               reverting={reverting}
               geofenceOutside={outsideGeofence === true}
               geofenceEnforce={vendorGeofenceEnforce}
+              scannedLocationCode={scannedCode ?? branding?.code ?? null}
               onDeliveryUpdated={(updated) => {
                 setDeliveryDetails((prev) =>
                   prev ? { ...prev, delivery: updated } : prev,

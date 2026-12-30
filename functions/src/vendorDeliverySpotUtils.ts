@@ -5,13 +5,20 @@ import {
   getAllStagingLocationIds,
 } from "./deliveryDetailsResponse";
 
+/** True only when the vendor (or office) recorded the actual staging spot. */
+export function hasRecordedSpot(
+  delivery: admin.firestore.DocumentData,
+): boolean {
+  return (
+    typeof delivery.stagingLocationId === "string" &&
+    delivery.stagingLocationId.trim().length > 0
+  );
+}
+
 export function hasAssignableSpot(
   delivery: admin.firestore.DocumentData,
 ): boolean {
-  if (
-    typeof delivery.stagingLocationId === "string" &&
-    delivery.stagingLocationId.trim()
-  ) {
+  if (hasRecordedSpot(delivery)) {
     return true;
   }
   const planned = delivery.plannedStagingLocationIds;

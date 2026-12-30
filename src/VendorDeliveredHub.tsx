@@ -1,10 +1,11 @@
 import { useState } from "react";
 import {
-  deliveryHasAssignableSpot,
   type DeliveryDetails,
   type DeliveryOrder,
+  type StagingLocation,
 } from "./dispatcher/models";
 import { VendorNeedMoreSpaceFlow } from "./VendorNeedMoreSpaceFlow";
+import { VendorSpotPickFlow } from "./VendorSpotPickFlow";
 import { VendorIssueModal } from "./VendorIssueModal";
 import { VendorItemDisplayLines } from "./VendorItemDisplayLines";
 import { getVendorItemDisplay } from "./dispatcher/vendorItemDisplay";
@@ -33,6 +34,7 @@ interface VendorDeliveredHubProps {
   geofenceOutside?: boolean;
   geofenceEnforce?: boolean;
   reverting?: boolean;
+  scannedLocationCode?: string | null;
   onDeliveryUpdated: (delivery: DeliveryOrder) => void;
   onDelivered: (
     lineExceptions?: VendorDeliveredLineException[],
@@ -81,12 +83,15 @@ export function VendorDeliveredHub({
   geofenceOutside = false,
   geofenceEnforce = false,
   reverting = false,
+  scannedLocationCode = null,
   onDeliveryUpdated,
   onDelivered,
   onUndoDelivered,
   onBack,
 }: VendorDeliveredHubProps) {
   const [showSpaceFlow, setShowSpaceFlow] = useState(false);
+  const [showSpotPick, setShowSpotPick] = useState(false);
+  const [recordedSpot, setRecordedSpot] = useState<StagingLocation | null>(null);
   const [showIssueModal, setShowIssueModal] = useState(false);
   const [issueToast, setIssueToast] = useState<string | null>(null);
   const [itemsExpanded, setItemsExpanded] = useState(false);
@@ -104,8 +109,9 @@ export function VendorDeliveredHub({
 
   const { delivery, vendor, job, purchaseOrder, stagingLocation, items } =
     deliveryDetails;
-  const hasAssignableSpot = deliveryHasAssignableSpot(delivery);
-  const locationCode = stagingLocation?.code ?? "—";
+  const hasRecordedSpot = Boolean(delivery.stagingLocationId?.trim());
+  const locationCode =
+    recordedSpot?.code ?? stagingLocation?.code ?? "—";
   const invoiceNumber = delivery.vendorInvoiceNumber?.trim() || "—";
 
   const isDelivered =
@@ -122,7 +128,7 @@ export function VendorDeliveredHub({
     isDelivered ||
     loading ||
     confirming ||
-    !hasAssignableSpot ||
+    !hasRecordedSpot ||
     (geofenceEnforce && geofenceOutside);
 
   const showIssueSubmitted = () => {
@@ -231,8 +237,8 @@ export function VendorDeliveredHub({
       ? "Delivered"
       : ctaPhase === "checkmark"
         ? "Confirming delivery"
-        : !hasAssignableSpot
-          ? "Ask dispatch for a staging spot."
+        : !hasRecordedSpot
+          ? "Say which spot you used"
           : "Mark Delivered";
 
   return (
@@ -470,15 +476,24 @@ export function VendorDeliveredHub({
           className="vendor-hub-footer px-4 pt-2 border-t border-border bg-bg-primary space-y-2"
           data-testid="vendor-hub-footer"
         >
-        {!hasAssignableSpot && !isDelivered && (
+        {!hasRecordedSpot && !isDelivered && (
           <p
             className="text-xs text-accent-amber text-center rounded-lg border border-accent-amber/40 bg-accent-amber/10 px-3 py-2"
             role="status"
             data-testid="vendor-no-spot-warn"
           >
-            No staging spot assigned yet. Ask dispatch for a staging spot before
-            confirming delivery.
+            Say which spot you put this material in before confirming delivery.
           </p>
+        )}
+        {!hasRecordedSpot && !isDelivered && (
+          <button
+            type="button"
+            onClick={() => setShowSpotPick(true)}
+            data-testid="vendor-pick-spot"
+            className="action-btn vendor-run-assign-location w-full text-base font-bold tracking-wide"
+          >
+            Assign location
+          </button>
         )}
         {geofenceOutside && !isDelivered && (
           <p
@@ -617,10 +632,10 @@ export function VendorDeliveredHub({
               <span className="inline-flex items-center justify-center">
                 <DeliverCheckmark />
               </span>
-            ) : hasAssignableSpot ? (
+            ) : hasRecordedSpot ? (
               exceptionMode ? "Confirm with exceptions" : "Mark Delivered"
             ) : (
-              "Ask dispatch for a staging spot."
+              "Say which spot you used"
             )}
           </button>
         )}
@@ -645,6 +660,18 @@ export function VendorDeliveredHub({
           </button>
         )}
         </footer>
+      )}
+
+      {showSpotPick && (
+        <VendorSpotPickFlow
+          delivery={deliveryDetails.delivery}
+          scannedLocationCode={scannedLocationCode}
+          onRecorded={(updated, location) => {
+            setRecordedSpot(location);
+            onDeliveryUpdated(updated);
+          }}
+          onClose={() => setShowSpotPick(false)}
+        />
       )}
 
       {showSpaceFlow && (

@@ -9,6 +9,7 @@ import {
   getAllStagingLocationIds,
   ZONE_CLEARED_DELIVERY_STATUSES,
 } from "./deliveryDetailsResponse";
+import { skipsShopStaging } from "./invoice/invoiceShellDisplayHelpers";
 
 function getDb() {
   return admin.firestore();
@@ -32,6 +33,30 @@ function denormalizedVendorName(delivery: admin.firestore.DocumentData): string 
   return typeof delivery.vendorName === "string" && delivery.vendorName.trim()
     ? delivery.vendorName.trim()
     : "Vendor";
+}
+
+/** Actual + planned spots still held by this delivery (D14 occupancy). */
+function occupancyLocationIds(
+  delivery: admin.firestore.DocumentData,
+): string[] {
+  if (skipsShopStaging(delivery)) return [];
+  const picked = new Set(
+    Array.isArray(delivery.pickedUpStagingLocationIds)
+      ? delivery.pickedUpStagingLocationIds
+          .map((id: unknown) => (typeof id === "string" ? id.trim() : ""))
+          .filter(Boolean)
+      : [],
+  );
+  const ids: string[] = [];
+  const planned = Array.isArray(delivery.plannedStagingLocationIds)
+    ? delivery.plannedStagingLocationIds
+    : [];
+  for (const raw of [...getAllStagingLocationIds(delivery), ...planned]) {
+    const id = typeof raw === "string" ? raw.trim() : "";
+    if (!id || picked.has(id) || ids.includes(id)) continue;
+    ids.push(id);
+  }
+  return ids;
 }
 
 /** Session-gated staging occupancy map for vendor Need More Space flows. */
@@ -84,7 +109,10 @@ export const getVendorStagingOccupancy = onCall(
       const status = delivery.status as string;
       if (ZONE_CLEARED_DELIVERY_STATUSES.has(status as never)) continue;
 
-      for (const locId of getAllStagingLocationIds(delivery)) {
+      for (const locId of occupancyLocationIds({
+        ...delivery,
+        id: docSnap.id,
+      })) {
         const location = locations.find((loc) => loc.id === locId);
         const isOwnJob =
           sessionJobId.length > 0 && String(delivery.jobId ?? "") === sessionJobId;

@@ -54,6 +54,7 @@ function slimDelivery(
     orderNumber: delivery.orderNumber,
     stagingLocationCodes: delivery.stagingLocationCodes,
     hasAssignableSpot: delivery.hasAssignableSpot,
+    hasRecordedSpot: delivery.hasRecordedSpot === true,
     vendorPhysicalDropoffConfirmed: delivery.vendorPhysicalDropoffConfirmed,
     items: (delivery.items ?? []).map(slimItem),
   };
