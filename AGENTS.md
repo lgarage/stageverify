@@ -6,7 +6,7 @@ Repository for the StageVerify staging/verification app (React + Firebase). Clou
 
 ## Desktop Windows PC (Cursor)
 
-Same harness as cloud — **D-94** `lean-agent-process.mdc` is the only alwaysApply rule; other `.cursor/rules/` are on-demand (D-32 parity). **Model routing (D-94):** Grok **4.7 High** (`grok-4.7-high`, reasoning HIGH, fast OFF, 256k) orchestrates and reviews; Composer **2.5 Standard** (`composer-2.5`, fast OFF) implements — not Composer 2.5 Fast. **Rule updates:** commit `.cursor/rules/` to the repo so desktop and cloud share the same files on pull.
+Same harness as cloud — **D-94** `lean-agent-process.mdc` is the only alwaysApply rule; other `.cursor/rules/` are on-demand (D-32 parity). **Model routing (D-94 / D-96):** always the **latest** catalog Grok, Composer, Sonnet, and Opus. Current examples: Grok High (`grok-4.7-high`, reasoning HIGH, fast OFF, 256k) orchestrates and reviews; Composer Standard (`composer-2.5`, fast OFF) implements first — not Composer Fast. **Grok High Fast is never used** (latest or older Grok `-fast` / High Fast slugs are banned). Stuck repairs → **D-96 only**, the live escalation policy from now on (`lean-agent-process.mdc` § Escalation policy). Previous escalation policies are archived and ignored. Ladder Sonnet/Opus use latest catalog slugs (fast **OFF**, never `-fast`/`xhigh`/`1m`/`max`) — distinct from CI backup **`claude-sonnet-5-thinking-high`** on `requiresSonnetBackup()` paths. **Rule updates:** commit `.cursor/rules/` to the repo so desktop and cloud share the same files on pull.
 
 | Task | Command (from `C:\Projects\stageverify`) |
 |------|----------------------------------------|
@@ -16,7 +16,7 @@ Same harness as cloud — **D-94** `lean-agent-process.mdc` is the only alwaysAp
 
 Scripts use `path.join` + repo-relative paths — identical on Windows and Linux. `readText()` normalizes CRLF.
 
-`npm ci`/`npm install` auto-installs the pre-push gate hook (`scripts/install-git-hooks.mjs` via npm `prepare`); HIGH commits/PRs must carry `security-gate-id:` as a lowercase UUID or `bc-<uuid>` **and** `model: grok-4.7-high` (**Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k**). Grandfathered `cursor-grok-4.6-high` only when CI sets `GATE_PR_NUMBER` to **258** or **259**. No agent may exceed a 256k context window.
+`npm ci`/`npm install` auto-installs the pre-push gate hook (`scripts/install-git-hooks.mjs` via npm `prepare`); HIGH commits/PRs must carry `security-gate-id:` as a lowercase UUID or `bc-<uuid>` **and** an allowlisted latest-Grok `model:` slug (today `grok-4.7-high` — latest Grok, reasoning_effort HIGH, fast OFF, context 256k). Grandfathered `cursor-grok-4.6-high` only when CI sets `GATE_PR_NUMBER` to **258** or **259**. Latest Grok stays at a 256k context window. Latest Composer/Sonnet/Opus follow `lean-agent-process.mdc` session-start context rules (Fast OFF; never 1m/max).
 Bypass exists (advisory-vs-malice; use only when Dan approves): `git push --no-verify` works in every shell; the env form is shell-specific — bash `GATE_SKIP=1 git push`, PowerShell `$env:GATE_SKIP="1"; git push`, cmd `set GATE_SKIP=1 && git push` (the hook runs under Git's sh and reads the inherited env on all three). **CI never honors `GATE_SKIP` or `--no-verify`** — PR `gate-check` always runs the real evidence check.
 
 ## Cursor Cloud specific instructions
@@ -45,7 +45,7 @@ Differs from desktop **only** where physically impossible — document here, not
 
 - Prefer a **feature branch + draft PR**. Do **not** push to `main` or merge unless Dan approved (D-94).
 - After Dan approves deploy: `npm run deploy` for the FE bundle; CF/rules only when that approval named those targets. Rollback hash before deploy; smoke after.
-- **HIGH** (D-94): `firestore.rules`, auth/PIN/roles, core-loop write CFs, billing, CI/gate — Grok reviews the final diff; that review may double as `security-gate-id:` + `model:` if it covers security. Sonnet backup only (rules / auth/PIN/roles / billing, Grok FAIL/HIGH, ladder-5, or Dan asks). Record `ladder-step:`. No D-60 four-pass loop.
+- **HIGH** (D-94): `firestore.rules`, auth/PIN/roles, **all `functions/` except `lib/`**, billing/money, CI/gate — latest Grok (today `grok-4.7-high`, fast OFF) reviews the final diff; may double as `security-gate-id:` + `model:`. Sonnet backup **`claude-sonnet-5-thinking-high`** on `requiresSonnetBackup()` paths (distinct from D-96 ladder latest Sonnet). **Escalation policy (D-96):** follow from now on; previous escalation policies archived/ignored. Latest Grok orchestrates; latest Composer Standard implements; steps 1–8 in `lean-agent-process.mdc`; record `ladder-step:`.
 
 ### Required secrets (names only — set in Cursor Environments dashboard)
 

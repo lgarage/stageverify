@@ -32,20 +32,20 @@ For away/sleep/overnight **execute** (phase 4 only):
 1. **`npm run away:batch`** — all queued items in `executionProtocol.sequence` order.
 2. If **`batchSize` < 3**, note short batch — suggest more at **plan** time next round; do not invent IDs during execute.
 3. Read **`PROJECT_STATUS/OVERNIGHT_PROMPT.md`** — starter (B) for execute after approval.
-4. Execute items **one at a time**: implement → verify all `verifyBeforeNext` → `npm run away:ship` → `npm run away:validate` → **Ship Verifier** (below) → next item.
+4. Execute items **one at a time**: implement → verify all `verifyBeforeNext` → `npm run away:ship` → `npm run away:validate` → Grok 4.7 accuracy review before the PR is marked ready → next item.
 5. **Halt on fail** — mark blocked, log `away-status.json`, stop batch and go to REPORT (not the next item). Do not widen to unqueued roadmap work.
 6. **Two-tier gate:** if an item turns out mid-build to be **high-risk** (`ship-loop.mdc` tier table) without `danApproved: true`, skip it — mark blocked, report; never improvise or deploy.
 
 Suggest **batch runs** to Dan at plan time; run them only after queue + approval.
 
-## Model routing (D-92)
+## Model routing (D-96)
 
-Away parent follows the same routing as interactive sessions (`model-gates.mdc` § Default model routing + D-93): **Grok 4.6 preferred orchestrator** when that is the session parent; **Composer 2.5 Fast default implementer** (visual-judgment: Sol inspect/instruct/verify, Composer implements). The **orchestrator** (not implementer workers):
+Away parent follows the same routing as interactive sessions (`lean-agent-process.mdc` + D-93): **Grok 4.7 High** (`grok-4.7-high`, Fast OFF) orchestrator; **Composer 2.5 Standard** (`composer-2.5`, Fast OFF) implementer (visual-judgment: Sol inspect/instruct/verify, Composer implements). **Grok High Fast is never used.** The **orchestrator** (not implementer workers):
 
 - Classifies each item (archetype + tier).
 - Runs parallel **read-only scouts** when useful (see below).
 - **Synthesizes** scout output before any file edit.
-- Delegates implementation to Composer 2.5 Fast (visual-judgment: Sol inspect/instruct/verify, then Composer implements; parent Sol Medium may implement visual-judgment inline) or implements inline when Composer is parent.
+- Delegates implementation to Composer 2.5 Standard (visual-judgment: Sol inspect/instruct/verify, then Composer implements; parent Sol Medium may implement visual-judgment inline) or implements inline when Composer is parent.
 - Implements **one away item at a time** — never two items in parallel.
 - May delegate **non-overlapping file domains within the current item** to domain executors (`parallel-agent-strategy.mdc` § File-ownership batches); coordinator merges, then runs verify/build/ship itself.
 - Runs **verify gates** itself — do not delegate Playwright/build/ship to subagents.
@@ -113,8 +113,8 @@ For each id in `executionProtocol.sequence`:
    - **Lessons learned:** append one bullet via `npm run lessons:append` or manual edit; `npm run away:validate` catches index drift.
 9. Run **`npm run away:validate`** — must pass before commit.
 10. Commit, push, deploy UI/CF as required (`ship-loop.mdc`).
-11. **Ship Verifier (Grok) — after every substantive push**, same as interactive work (`model-gates.mdc` § Ship Verifier auto-invoke): one read-only Task, `generalPurpose` + `model: "cursor-grok-4.5-high-fast"`, path-classified per `model-gates.mdc` § Ship Verifier auto-invoke (SSOT — never by commit prefix). Docs/PROJECT_STATUS-only item → `ship-verifier: N/A (paths excluded)`. **FAIL** → apply fix list, re-verify **once**; still failing or NOT RUN → **halt the batch** (step 5 semantics), record state, go to REPORT.
-12. **Item completion report** must include `ship-verifier: <task-id>` (or `N/A (paths excluded)`) and `gotchas: none | recorded — <name>` lines per `composer-orchestrator.mdc` — missing line = NOT RUN.
+11. **Grok 4.7 accuracy review** (`grok-4.7-high`, Fast OFF) of Composer-written code before the PR is marked ready. **RETIRED:** Ship Verifier. **FAIL** → D-96 ladder; still failing → **halt the batch** (step 5 semantics), record state, go to REPORT.
+12. **Item completion report** must include `gotchas: none | recorded — <name>` per `composer-orchestrator.mdc`.
 13. Session cleanup — then next item.
 
 ## Escalation
@@ -122,7 +122,7 @@ For each id in `executionProtocol.sequence`:
 | Trigger | Action |
 |---------|--------|
 | CF / rules / auth / idempotency (T2+) | security-review Task **before push** — see `security-review-gate.mdc` |
-| Same verify fails twice (2nd fail on task) | D-19 stall-advisor if same fingerprint; else Sonnet diagnose-only — **3rd fail** → D-50 stuck-task Agree + Grok implement — see `model-gates.mdc` § 2-fail + § 3-fail |
+| Actionable verify/build failure | D-96 escalation policy only (`lean-agent-process.mdc`); previous escalation policies archived/ignored; halt the batch at step 8 or BLOCKED |
 | Acceptance needs out-of-scope schema/rules | Mark `blocked` — do not widen scope |
 | High-risk item without `danApproved: true` | Skip — mark `blocked`, report; never improvise or deploy |
 | Item is a phase of a Fable-authored spec | Phase-boundary **work-verifier** (Fable) before the next phase item starts — spec's own gate note is authoritative (e.g. `docs/location-first-transition-spec.md`); report `work-verifier:` line |

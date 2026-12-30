@@ -12,7 +12,7 @@
 
 Active queue: `PROJECT_STATUS/away-list.json` (away-042…046 when stocked).
 
-**Orchestrator:** Composer 2.5 Fast — parallel read-only scouts when useful; **you** run verify + ship.
+**Orchestrator:** Grok 4.7 High (`grok-4.7-high`, Fast OFF); Composer 2.5 Standard (`composer-2.5`, Fast OFF) implements. Parallel read-only scouts when useful; **you** run verify + ship.
 
 **Prerequisites (execute phase):** `.env.local` test creds; `node scripts/playwright-auth-setup.mjs` if auth expired.
 
@@ -41,9 +41,9 @@ Read PROJECT_STATUS/MEMORY.md and CURRENT_STATE.md first.
 Run npm run away:batch and execute every returned item in order (away = sleep = overnight).
 Protocol: PROJECT_STATUS/AWAY_BUILD_PROTOCOL.md
 Product authority: PROJECT_STATUS/svscope_simple.md
-After each item: npm run away:ship then npm run away:validate, then Ship Verifier (Grok) per
-model-gates.mdc when paths qualify; report ship-verifier: and gotchas: lines per item.
-Halt on fail (verify OR Ship Verifier FAIL/NOT RUN after one re-verify) — go to report, not next item.
+After each item: npm run away:ship then npm run away:validate, then Grok 4.7 accuracy review
+(`grok-4.7-high`, Fast OFF) before the PR is marked ready; report gotchas: lines per item.
+Halt on fail (verify FAIL after D-96 escalation policy; previous escalation policies archived/ignored) — go to report, not next item.
 High-risk items (ship-loop tier table) run only if danApproved: true; else skip + mark blocked.
 Do not widen scope. Do not redo archived away-001…041.
 ```

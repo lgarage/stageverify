@@ -2,90 +2,68 @@
 description: Historical model-routing detail. D-94 lean-agent-process.mdc is SSOT for review lanes.
 alwaysApply: false
 ---
-> **D-94:** Review lanes, merge/deploy, and always-loaded context live in `.cursor/rules/lean-agent-process.mdc`. If this file conflicts, **D-94 wins**. Do not run `sonnet-instruct`, `high-risk-adversarial`, `sonnet-verify`, `solution-verifier`, `build-checker`, or `ship-verifier`.
+> **D-94 / D-96:** Review lanes, merge/deploy, **coding ladder**, and always-loaded context live in `.cursor/rules/lean-agent-process.mdc`. If this file conflicts, **lean-agent-process wins**. Do not run `sonnet-instruct`, `high-risk-adversarial`, `sonnet-verify`, `solution-verifier`, `build-checker`, or `ship-verifier`. **RETIRED repair paths:** D-50/D-55/D-62, stall-advisor, D-92 Composer-repair takeover — see SSOT § Escalation policy (D-96). Previous escalation policies archived/ignored.
 
-# Model Gates (pre-edit + post-change)
+# Model Gates (pre-edit + post-change — on-demand detail)
 
-## Default model routing (D-92) — SSOT
+## Default model routing — pointer to SSOT
 
-Single authoritative model-routing definition. Other harness files pointer-reference this section.
+**Authoritative:** `.cursor/rules/lean-agent-process.mdc` § Model routing + § Escalation policy (**D-96**). Follow that escalation policy from now on. Previous escalation policies are archived and ignored. This section summarizes; on conflict, lean-agent-process wins.
 
-### Roles
+### Roles (D-96 — Fast OFF on every named model; Grok High Fast never used)
 
-- **Preferred parent/orchestrator:** Grok 4.6 when the Cursor job/session is Grok 4.6 / available — inspect scope, classify risk, choose worker/lanes, coordinate investigation, **delegate implementation**, review outputs, coordinate verification, decide gates, write the final report. Must **not** automatically write product or harness implementation code. Platform limitation: Cursor chooses the parent at job start; rules cannot force every job to boot as Grok 4.6. When parent **is already** Composer 2.5 Fast (desktop Auto+Composer), Composer may implement **inline**. When parent is Grok 4.6 (or any non-Composer/non-Sol parent), it MUST `Task({ model: "composer-2.5-fast" })` for routine/simple-UI/non-UI code. For **visual-judgment UI:** Task Sol (`gpt-5.6-sol-high`) to **inspect + write Composer instructions**, then Task Composer to implement, then Sol verifies actual before/after. Parent already Sol Medium may still implement visual-judgment UI inline. Never `resume: "self"` except D-50 or **D-92 Composer-repair takeover**.
+- **Always latest catalog models:** Grok, Composer, Sonnet, and Opus. Resolve slugs at dispatch and record them.
+- **Orchestrator + mandatory accuracy reviewer:** **latest Grok High** — current example `grok-4.7-high` (reasoning HIGH, fast OFF, context 256k). Scopes, classifies (`npm run gate:tier`), delegates implementation, verifies outputs, records `ladder-step:`.
+- **Default implementer:** **latest Composer Standard** — current example `composer-2.5` (fast OFF). **Never** Composer Fast. Composer parent may implement inline; Grok parent MUST Task latest Composer Standard for routine product/harness code unless D-96 ladder step 3+ assigns latest Grok, step 6 latest Sonnet, or step 7 latest Opus to write.
+- **Visual authority:** `gpt-5.6-sol-high` inspect/instruct/verify; Composer implements pixels (D-93). Unchanged.
+- **Coding ladder escalation:** latest Sonnet (steps 4 and 6); latest Opus (steps 5–8). Step 4: Sonnet reviews/verifies Grok repair. Step 5: Opus reviews/verifies Grok repair. Step 6: Sonnet repairs; Opus reviews. Step 7: Opus repairs once. Step 8: Opus reports to Dan. Standard/non-max context; record exact catalog slug.
+- **HIGH / security review (distinct from ladder):** separate latest-Grok run with own `security-gate-id:` (today’s allowlisted slug `grok-4.7-high`); CI Sonnet backup **`claude-sonnet-5-thinking-high`** on `requiresSonnetBackup()` paths only. Opus is not a HIGH gate substitute.
 
-- **Default implementer:** Composer 2.5 Fast (`composer-2.5-fast`) whenever available and the task fits + confidence/risk allow — routine frontend, non-UI, straightforward React/TS, obvious CSS/layout, copy, small helpers, tests, routine perf, in-scope refactors.
-
-- **Visual authority:** `gpt-5.6-sol-high` for visual-judgment UI (D-63/D-65). Do not weaken.
-
-- **Verifier:** Grok family when a D-65 lane actually fires. Mechanical Task slug remains repo-approved `cursor-grok-4.5-high-fast`. If rejected → fallback `cursor-grok-4.6-high-fast`. Parent Grok 4.6 may in-session review when it is the parent. **Parent Grok in-session review does not create or replace a D-65 Task lane.** Do not reintroduce mandatory multi-Grok stacks.
-
-- **Security/HIGH authority (D-94):** Grok always reviews all Composer-written code (including LOW). HIGH: that review may double as `security-gate-id:` + `model:` if it covers security. This replaces `sonnet-instruct`, `high-risk-adversarial`, and `sonnet-verify`. Sonnet 5 is optional backup only (`firestore.rules` / auth/PIN/roles / billing, Grok FAIL/HIGH, ladder-5, or Dan asks). Do not downgrade HIGH to Composer.
+**RETIRED for current routing:** Grok 4.6/4.5 Fast orchestrator/implementer slugs; D-92 Composer-repair takeover loop; D-50 implementer carve-out.
 
 ### Implementer lock (hard STOP)
 
-Routine product/harness code must go to Composer 2.5 Fast unless one of:
+Routine product/harness code goes to **Composer 2.5 Standard** unless:
 
-1. visual-judgment UI → Sol inspect/instruct/verify (D-93); Composer implements after the Sol packet (parent already Sol Medium may implement inline). Silent Composer (no Sol inspect+instruct) = NOT RUN
-2. D-50 stuck-task carve-out (and D-62 rounds)
-3. D-60 high-risk explicitly assigns another builder (Composer remains default mechanical builder under Sonnet constraints when capable)
-4. Composer unavailable/incapable = **only** platform Task rejection of `composer-2.5-fast` (record `fallback-from: composer-2.5-fast`) — **not** subjective “I already have context / faster inline”
-5. A documented confidence/risk gate requires escalation (existing 2-fail / D-50 / Sonnet diagnose — not a new escape hatch)
-6. **D-92 Composer-repair takeover** (§ below) — Grok implements **only** the failed/stuck Composer scope after one failed repair of the same Grok-verified defect. Not permission to start as implementer.
+1. visual-judgment UI → Sol + Composer (D-93); silent Composer on visual-judgment = NOT RUN
+2. **D-96** ladder step **3+** (Grok 4.7 repair assignment)
+3. Composer unavailable = platform rejection of `composer-2.5` only (`fallback-from:`) — never substitute `composer-2.5-fast` when Standard is required
 
-**"Parent already has context" is NOT a sufficient reason for Grok to self-implement.** `ui-implementer: grok-session` is NOT the normal path.
-
-If Grok writes code under an exception, the report MUST state the exact exception and why Composer was not used.
+**"Parent already has context" is NOT reason to skip Composer.** If a non-Composer model writes code, report `implementer-exception: D-96 ladder step N` (or Sol visual authority).
 
 ### Ship lock (paired)
 
-Implementer workers (Composer/Sol/Grok-as-D-50/Grok-as-D-92-takeover) never commit/push/deploy. Orchestrator role owns ship. Grok-as-orchestrator may ship; Grok-as-implementer never ships. Ship permission ≠ implement permission.
+Implementer workers never commit/push/deploy unless the job assigns orchestrator ship. Orchestrator owns ship.
 
-### Composer-repair + Grok takeover (D-92 implementer-review loop)
+### Composer-repair + Grok takeover (D-92) — RETIRED
 
-Applies when parent is **Grok 4.6** and implementer is **Composer 2.5 Fast** (routine path). Composer-parent inline implement → this loop `N/A`. This loop does **not** steal Sol visual pass/fail; after Sol-verified visual defects, Sol (not Grok) remains visual authority; Grok takeover of visual pixels is forbidden unless D-50 Agree already assigned Grok that stuck scope.
-
-1. Grok 4.6 orchestrates.
-2. Composer 2.5 Fast implements.
-3. Grok 4.6 reviews the **actual** implementation (read the diff/files/test output — do **not** merely trust Composer’s summary).
-4. PASS → continue. Composer work is **not complete** until this review (or a fired D-65 Grok Task lane) PASSes.
-5. FAIL → Grok returns exact defect + fix requirements to Composer.
-6. Composer gets **ONE** repair attempt only.
-7. Grok 4.6 re-verifies the actual repair.
-8. If the **same verified defect** is still not fixed → Grok 4.6 takes over **that stuck scope only** and fixes it directly. Do **not** burn more Composer attempts on that defect.
-9. Grok 4.6 verifies closure of the takeover before PASS/DONE (`grok-final-verification:`).
-
-Parent Grok in-session review of the actual diff **is** this review — it does **not** create or replace a D-65 Task lane. This is an explicit D-50-style exception, **not** permission for Grok to implement routine work from the start.
-
-**Does not bypass** D-94 HIGH review / D-38. HIGH takeover still needs a real `security-gate-id:` on the final diff. Grok must not self-approve HIGH changes.
-
-**vs D-50/D-55:** this loop is the Composer-implementation-review path only. D-50 remains for other counted fails (build / Playwright / Ship Verifier / mixed). Do not require a second Composer retry after this loop already handed the same defect to Grok. Do not skip D-50 Agree when the fail class is D-50’s (e.g. 2× Ship Verifier).
+**Archived — ignore.** Do not use D-92 one-repair takeover. Follow `lean-agent-process.mdc` § Escalation policy (D-96) from now on.
 
 ### Capable-model plan → Composer implement → same-model verify (D-93)
 
-**Additive to D-92 / D-65 / D-60 / D-38 / D-63. Does not add new gate triggers and does not weaken existing safety architecture.**
+**Additive to D-92 / D-65 / D-60 / D-38 / D-63 — on conflict, D-96 / D-94 (`lean-agent-process.mdc`) win.** Does not add new gate triggers and does not weaken existing safety architecture.
 
-When an **existing** gate already invokes a higher-capability model, that model is the **planner + verifier**. Composer 2.5 Fast remains the **normal code-writing worker**.
+When an **existing** gate already invokes a higher-capability model, that model is the **planner + verifier**. Composer 2.5 **Standard** (`composer-2.5`, fast OFF) remains the **normal code-writing worker**. Repair escalation outside Sol visual loops follows **D-96**, not D-92 takeover.
 
 Required loop (same capable model throughout):
 1. Capable model investigates/plans from evidence first (repo/diff/tests/screenshots/runtime — not Composer’s summary).
 2. Capable model writes concrete implementation instructions for Composer.
 3. Composer implements only inside that packet.
 4. Same capable model verifies the **actual** resulting diff/tests/UI/system behavior.
-5. If not PASS: capable model writes exact repair instructions → Composer repairs → same model re-verifies.
-6. Repeat until **PASS** or an **existing** STOP / takeover / authorization rule applies.
+5. If not PASS: follow the **D-96** ladder. Composer may take one diagnosed repair; after that Grok 4.7 repairs. Sonnet/Opus findings go to Grok 4.7. Sol visual loops stay Sol inspect → Composer pixels → Sol verify.
+6. Stop on **PASS**, D-96 step 8 → Dan with Opus report, or another existing STOP / authorization rule.
 
-Existing stop/takeover/authorization rules that terminate the loop (do not invent new unbounded loops): D-92 one-repair then Grok takeover of the same verified defect; D-50/D-55/D-62; D-60 cycle caps + fail-closed; D-45 max 3; D-38 HIGH unfixed / NOT RUN; all-Sol-rejected STOP; explicit Dan CF/rules deploy authorization; 97 rule blocking DONE when confAfter < 97%.
+Existing stop/takeover/authorization rules that terminate the loop: **D-96** ladder step 8 → Dan with Opus report; D-38 HIGH unfixed / NOT RUN; all-Sol-rejected STOP; explicit Dan CF/rules deploy authorization; 97 rule blocking DONE when confAfter < 97%. **RETIRED:** D-50/D-55/D-62; D-92 takeover; D-60 four-pass.
 
 Does **not** dispatch extra premium models on cheap Composer-only T0/T1 that D-65 already leaves without a higher-model gate. Cheapest-safe routing (D-65) and the 97 rule (D-47/D-69) remain independently required.
 
 Role instances (authority unchanged; implementation typing defaults to Composer):
-- **Composer 2.5 Fast:** normal implementer; receives the instruction packet when a higher-model gate is active.
-- **Grok 4.6:** architecture/system/cross-system reasoning authority where existing routing invokes Grok; inspects evidence first; writes Composer instructions; verifies actual output; existing D-92 one-repair takeover unchanged.
+- **Composer 2.5 Standard:** normal implementer; receives the instruction packet when a higher-model gate is active.
+- **Grok 4.7 High:** orchestrator and reviewer; inspects evidence; writes Composer instructions when diagnosing; repair implementation at D-96 step 3+.
 - **Grok 4.7 (`grok-4.7-high` — Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k):** D-94 HIGH review — one final-diff security review (`security-gate-id:` + exact `model:` slug). Grandfathered `cursor-grok-4.6-high` only on PR **#258** / **#259**. No `xhigh` / `-fast` / 500k-or-max-context Grok reviewers. Do not run `sonnet-instruct` / Grok adversarial / `sonnet-verify`. **Sonnet 5** is backup/escalation only. Dan still approves every CF/rules deploy.
 - **Sol (`gpt-5.6-sol-high`):** remains visual UI/UX authority where the existing visual gate applies. Sol inspects screenshots/current UI/reference evidence; writes Composer’s concrete UI instructions; Composer makes the UI edits; Sol inspects the **actual** before/after; Sol writes repair instructions as needed; repeat until Sol explicitly PASSes under existing D-51/D-42/D-63/97 requirements. Silent Composer on visual-judgment UI (no Sol inspect+instruct) = **NOT RUN**. Parent already Sol Medium may implement visual-judgment UI inline. Grok must not self-approve Sol visual pass/fail.
 
-Preserve: universal 97-confidence, D-65, D-60, D-38, D-69, D-50/D-55/D-62, fail-closed, Dan deploy authorization, current-main, scope locks, ship/testing requirements.
+Preserve: universal 97-confidence, D-96 ladder, D-38, D-69, fail-closed, Dan deploy authorization, scope locks, ship/testing requirements.
 
 ### Evidence (applicable substantive jobs; no invented Task IDs)
 
@@ -100,15 +78,15 @@ Also report when applicable (valid N/A style preserved):
 - `verifier-model:`
 - `visual-authority:`
 - `model-routing-verdict:`
-- `composer-repair-attempt: PASS | FAIL | N/A`
-- `grok-takeover: N/A` or exact reason (same verified defect after one Composer repair)
-- `grok-final-verification: PASS | FAIL` (required when Grok parent reviewed Composer output, or after takeover)
+- `ladder-step:` when D-96 repair escalation ran
+- `grok-final-verification: PASS | FAIL` (required when Grok parent reviewed Composer output, or after a D-96 Grok repair)
+- **RETIRED evidence:** `composer-repair-attempt:` / `grok-takeover:` (D-92)
 
 Do **not** add these tokens to `ship:evidence-preflight.mjs`.
 
 ### Cost
 
-Prefer cheapest capable implementer (Composer over Grok writing code). Use Grok 4.6 where reasoning/review value matters. Do not over-trigger D-65-N/A lanes.
+Prefer Composer for routine implementation; Grok 4.7 for orchestration/review. Use D-96 ladder only for actionable repair failures.
 
 ### Platform parity
 
@@ -116,38 +94,38 @@ Desktop Cursor, cloud VM, mobile Cursor — identical. No mobile-only routing.
 
 ### Preserve
 
-97 rule, D-65, D-50, D-51, D-60, D-38, D-27, D-32, D-93, Sol visual authority, no auto-stack. D-92 takeover does not weaken Sonnet or Sol.
+97 rule, D-96, D-51, D-38, D-27, D-32, D-93, Sol visual authority.
 
 ## Pre-edit dispatch (announce-and-go — Dan-nonblocking, not Grok-skip)
 
-**BEFORE any file edit**, state: (1) **Archetype** (2) **Tier** T0–T3 + default model (3) **Dispatch** — inline Composer 2.5 or escalate (4) **Parallel plan** per `parallel-agent-strategy.mdc` (5) **conf** per `confidence-gate.mdc` (D-46/D-47/D-69 **97 rule**) — conf ≥ 97% before the first byte changes **and** before DONE; honesty + subagent bars apply on investigate/verify/ship too. "Announce-and-go" means **never wait for Dan's go-ahead**. Verifier lanes follow **§ Risk-based routing (D-65)** — do **not** auto-stack Solution + UI Playwright + Build Checker + Ship on routine T1. When D-36 Solution Verifier **does** apply, Agree **before** the first edit (D-48). **Workers/subagents:** when D-36 applies, dispatch Solution Verifier (or receive parent Agree) **before** editing — never implement-first and defer Agree to parent (D-48).
+**BEFORE any file edit**, state: (1) **Archetype** (2) **Tier** T0–T3 + default model (3) **Dispatch** — inline Composer 2.5 or escalate (4) **Parallel plan** per `parallel-agent-strategy.mdc` (5) **conf** per `confidence-gate.mdc` (D-46/D-47/D-69 **97 rule**) — conf ≥ 97% before the first byte changes **and** before DONE; honesty + subagent bars apply on investigate/verify/ship too. "Announce-and-go" means **never wait for Dan's go-ahead**. Review lanes follow **D-94 / D-96** in `lean-agent-process.mdc`. **RETIRED:** Solution Verifier, Build Checker, Ship Verifier. Do not dispatch those lanes.
 
-> **Quota (constraint, not purpose — see § Trust over cost, D-34):** Grok 4.6 preferred orchestrator (D-92); Composer 2.5 Fast default implementer (included quota). Sonnet 5 = on-demand only (D-38/D-60 gates). **D-65:** trigger trim ≠ skip agreement when a lane fires.
+> **Quota (constraint, not purpose — D-34):** Grok **4.7 High** orchestrator (`grok-4.7-high`); Composer **2.5 Standard** implementer (`composer-2.5`, fast OFF). Sonnet **`claude-sonnet-5-thinking-high`** on CI backup paths; ladder Sonnet **`claude-sonnet-5-6`** at D-96 steps 4 and 6.
 
-| Tier | Archetypes | Model (implementer; parent/orchestrator = D-92 Grok 4.6 preferred) |
+| Tier | Archetypes | Model (implementer; orchestrator = Grok 4.7 High) |
 |------|-----------|-------|
-| T0 UI simple | wording/labels/column swap/obvious CSS | **Composer 2.5 Fast** (inline) — D-65 |
-| T0/T1 UI visual-judgment | theme/contrast/a11y/complex layout/redesign | **Sol plan/verify + Composer implement (D-93)** — Task Sol (`gpt-5.6-sol-high`) inspect+instruct first; Composer edits; Sol verifies actual before/after; parent already Medium → Sol may implement inline. Medium not Task-runnable. |
-| T0 non-UI | `docs-update`, scout/inventory | **Composer 2.5 Fast** (inline) |
-| T1 | `multi-file-feature`, `type-refactor`, `service-logic` | **Composer 2.5 Fast** (inline) — visual-judgment UI slices → Sol instruct + Composer implement (D-93) |
-| T2 | multi-file with auth/routing/Firestore reads | **Composer 2.5 Fast** (inline; escalate if uncertain) |
-| T3 | `backend-write-critical` (rules, CF writes, schema, auth/PIN/security-sensitive) | **Composer 2.5 Fast** (inline, trial) — **PROTECTED** D-60 (Sonnet pre → builder → Grok adversarial → Sonnet final) + D-38 unchanged |
+| T0 UI simple | wording/labels/column swap/obvious CSS | **Composer 2.5 Standard** (inline) |
+| T0/T1 UI visual-judgment | theme/contrast/a11y/complex layout/redesign | **Sol + Composer (D-93)** — `gpt-5.6-sol-high` inspect+instruct; Composer edits; Sol verifies |
+| T0 non-UI | `docs-update`, scout/inventory | **Composer 2.5 Standard** (inline) |
+| T1 | `multi-file-feature`, `type-refactor`, `service-logic` | **Composer 2.5 Standard** (inline) |
+| T2 | multi-file with auth/routing/Firestore reads | **Composer 2.5 Standard** (inline; D-96 if stuck) |
+| T3 | `backend-write-critical` | **Composer 2.5 Standard** implements; **Grok 4.7 HIGH** review on final diff + Sonnet backup when paths require |
 
 ## UI/UX model routing (D-63, amended D-65)
 
 **SSOT:** `PROJECT_STATUS/ui-model-routing.json` v4.
 
-- **Simple UI → Composer** (wording-only, tiny labels, simple column swaps, straightforward visibility, obvious CSS). Evidence: `ui-implementer: composer-2.5-fast (simple-ui — D-65)`; `ui-readability: N/A (simple-ui — mechanical D-42)`.
-- **Visual-judgment UI → Sol authority (inspect/instruct/verify) + Composer implement (D-93)** (theme, contrast, dark/light, a11y/readability, complex layout, major UX redesign, visual consistency). **Task dispatch uses `gpt-5.6-sol-high` directly** for Sol inspect+instruct+verify — do **not** attempt/describe Medium as a Task subagent. Composer implements after the Sol packet. Parent already Sol Medium → inline Medium. Fallbacks: High → high-fast → xhigh → xhigh-fast.
+- **Simple UI → Composer 2.5 Standard** (`composer-2.5`, fast OFF). Evidence: `ui-implementer: composer-2.5 (simple-ui)`; `ui-readability: N/A (simple-ui — mechanical D-42)`.
+- **Visual-judgment UI → Sol authority (inspect/instruct/verify) + Composer implement (D-93)** (theme, contrast, dark/light, a11y/readability, complex layout, major UX redesign, visual consistency). **Task dispatch uses `gpt-5.6-sol-high` directly** for Sol inspect+instruct+verify — do **not** attempt/describe Medium as a Task subagent. Composer implements after the Sol packet. Parent already Sol Medium → inline Medium. Fallbacks: High → xhigh (Fast OFF; never -fast).
 - **Silent Composer on visual-judgment UI (no Sol inspect+instruct) = NOT RUN.** All Sol rejected on visual-judgment → STOP.
 - **UI verifier:** at most **one** Grok lane when warranted (prefer judgment-from-log/screenshots; see § UI Playwright). Mechanical D-42 + D-51 remain **PROTECTED** for visible UI.
 - **Ship lock (D-92):** Implementer workers never commit/push/deploy; orchestrator role owns ship. Grok-as-orchestrator may ship; Grok-as-implementer never ships.
-- **After D-50 stuck ship:** resume Sol visual authority + Composer implement (D-93) for visual-judgment UI; Composer for simple UI / non-UI.
-- **Sonnet gates unchanged:** D-38 + D-60 — **PROTECTED** (D-65 hard STOP — do not soft-skip on T3).
+- **After D-96 ladder closes:** resume Composer default implementer; Sol visual authority unchanged for visual-judgment UI.
+- **HIGH / Sonnet:** D-94 Grok 4.7 HIGH review is required. CI Sonnet backup `claude-sonnet-5-thinking-high` on `requiresSonnetBackup()` paths. **RETIRED:** D-60 four-pass.
 
 ## Risk-based routing (D-65 — Balanced cost trim)
 
-**PROTECTED (unchanged strength):** D-60 Sonnet pre-review + Grok adversarial + Sonnet final verify; D-38 security gate; mechanical `npm run build` / `verify:*` / `test:*` / `gate:check`; prod `:prod` for high-risk and production-sensitive deploys; stall-advisor + D-50/D-55/D-62; **D-51 + D-42** for visible UI. D-65 must **not** N/A the D-60 sequence on T3/high-risk.
+**PROTECTED:** D-94/D-96 Grok HIGH review + `requiresSonnetBackup()` Sonnet; D-38 security gate; mechanical `npm run build` / `verify:*` / `test:*` / `gate:check`; prod `:prod` when production-sensitive; **D-51 + D-42** for visible UI. **RETIRED:** D-60 four-pass; stall-advisor; D-50/D-55/D-62 repair ladders.
 
 **Tiny fast-safe predicate (mechanical — all must hold):** ≤2 product files in `src/`/`public/` (or verify-script-only); presentation-only or docs/config copy; no `functions/`, `firestore.rules`, auth/session/token/route-guard, root `package.json` scripts/deploy wiring, `firebase.json`; no new verify surface; not high-risk class. Else not tiny.
 
@@ -156,13 +134,13 @@ Desktop Cursor, cloud VM, mobile Cursor — identical. No mobile-only routing.
 | Class | Implementer | Mechanical | Single optional Grok lane | Ship Verifier |
 |-------|-------------|---------|---------------------------|---------------|
 | T0 tiny copy/config | Composer | build/verify if applicable | **none** | `N/A (tiny-fast-safe — D-65)` |
-| T1 fast-safe non-UI | Composer | build + verify | **none** if obvious+tests green; else **Build Checker** only | N/A if tiny; else Ship if production-sensitive |
-| T1 UI simple | Composer | D-51 + D-42 + route verify | **none** if worker verify PASS; else **UI judgment-from-log** (no auto re-run) | N/A if tiny; else Ship if production-sensitive |
-| T1 UI visual-judgment | Composer under Sol instruct (D-93) | D-51 + D-42 + verify + `ui-readability` | **UI Playwright judgment** (prefer log; live re-run only if § D-45 criteria) | Ship if not tiny |
-| T2 moderate/multi-file | Composer | build + verify | **Solution** if branching/unclear SoT; else **Build Checker** | Ship when production-sensitive |
-| T3 high-risk | **PROTECTED path** | D-60 Sonnet pre → D-65 builder → Grok adversarial → Sonnet final → D-38 → push (CF/rules deploy still need Dan approval) | Ship **required** | **required** |
+| T1 fast-safe non-UI | Composer | build + verify | Grok 4.7 accuracy review | RETIRED |
+| T1 UI simple | Composer | D-51 + D-42 + route verify | Grok 4.7 accuracy review; UI judgment-from-log if needed | RETIRED |
+| T1 UI visual-judgment | Composer under Sol instruct (D-93) | D-51 + D-42 + verify + `ui-readability` | Grok 4.7 accuracy review; UI Playwright judgment if needed | RETIRED |
+| T2 moderate/multi-file | Composer | build + verify | Grok 4.7 accuracy review | RETIRED |
+| T3 high-risk | **PROTECTED path** | D-94 Grok 4.7 HIGH review of the final diff + `requiresSonnetBackup()` CI Sonnet when those paths apply → push (CF/rules deploy still need Dan approval). Repair failures → D-96 ladder. | n/a (Ship Verifier dropped) | n/a |
 
-**Hard STOP:** never weaken T3 / D-38 / D-60 via D-65 N/A language.
+**Hard STOP:** never weaken HIGH Grok review, D-38 evidence, or `requiresSonnetBackup()` via D-65 N/A language. D-60 four-pass is retired.
 
 ## Trust over cost (D-34 — Dan 2026-07-12, authoritative purpose statement)
 
@@ -170,14 +148,14 @@ Desktop Cursor, cloud VM, mobile Cursor — identical. No mobile-only routing.
 
 - **D-65:** Narrowing **when** a verifier lane fires does **not** weaken agreement/fix-closure **when** that lane fires. Trigger trim ≠ cost-first.
 - **Default pattern (when a verifier lane is triggered):** cheapest appropriate worker → that lane's verifier → peer deliberate until agree (D-30/D-33) → orchestrator presents. Do **not** invent extra Grok lanes for ceremony.
-- **Tier table = trust calibration, not a price list:** escalation (2-fail, stall-advisor, Sonnet diagnose, Fable) exists for when agreement cannot be reached at the cheap tier.
+- **Tier table = trust calibration, not a price list:** repair escalation uses **D-96** coding ladder; Fable/planning verifiers remain on-demand where still documented below (dropped lanes: solution/build/ship per D-94).
 - **D-65 / D-36 skips:** routine T0/T1 with obvious approach + green mechanical tests may skip Solution/Build/UI-PW/Ship per § Risk-based routing — not a license to skip PROTECTED Sonnet or D-51/D-42 on visible UI. The **≥97% conf floor** (D-47) is separate and is **not** waived; do **not** dispatch premium models solely to raise a confidence number.
 - **No unverified cheap output reaches Dan** on any lane where a verifier trigger fired: missing evidence line = NOT RUN.
 - Parity automatic per D-32.
 
 ## Platform parity (D-20 — all Composer sessions)
 
-`.cursor/rules/*` **alwaysApply** rules bind **every** Composer session — desktop IDE (Windows PC), mobile Cursor app, and cloud VM — with **identical** harness behavior: ship-loop tiers (`ship-loop.mdc`), repair loop (§ Repair loop), planning verify loop (§ Planning verify loop), Q&A verify loop (§ Q&A verify loop), verification ladder (§ Verification ladder), security gate (`security-review-gate.mdc`), stall-advisor (D-19), Ship/Critical/Work/Planning/Q&A/Solution/Build-Checker/**UI-Playwright** verifiers (§ Solution deliberation, D-36/D-43/D-45), **UI before/after screenshots (D-51, `ui-before-after.mdc`)**, evidence lines, and fix-closure. Cloud agents read the same rules from the repo; **no "mobile-lite" orchestration**.
+`.cursor/rules/*` **alwaysApply** rules bind every Composer session with identical harness behavior where still in force: **D-96** coding ladder (`lean-agent-process.mdc`), ship-loop tiers, security gate (`security-review-gate.mdc`), **UI before/after (D-51)**, evidence lines. **RETIRED / do not run:** stall-advisor, D-50/D-55/D-62, solution-verifier, build-checker, ship-verifier (D-94). Historical § below documents dropped lanes for archaeology only.
 
 Mechanical evidence gate identical across clients — CI gate-check on PRs; local pre-push hook auto-installed by npm `prepare` blocks high-risk direct-to-main pushes without commit-message evidence (D-28/D-29).
 
@@ -187,79 +165,11 @@ Mechanical evidence gate identical across clients — CI gate-check on PRs; loca
 
 **Parity by default (D-32 — Dan 2026-07-12):** every **new** rule, gate, loop, script, or workflow is platform-parity **by default** — it binds desktop Windows PC, mobile Cursor, and cloud VM identically the moment it is created. New rules do NOT need a per-rule "Platform parity" clause (existing clauses stay as documentation, not opt-ins); enforcement mechanics must be client-neutral (node scripts via `path.join` + `readText()` CRLF-normalize; hooks via npm `prepare`; CI on PRs). Mobile parity means alwaysApply rules + cloud-VM execution mechanics — the phone itself runs no local git or hooks. The only thing a new rule may declare is an **exception**, and only when physically impossible on a client — documented in `AGENTS.md` and `docs/cloud-agent-iphone-setup.md`, never silently assumed. A rule that works on one client and not the others is a bug, not a variant.
 
-## 2-fail + 3-fail stuck ladder (Dan 2026-07-03; D-19 stall; D-50 third-fail Agree + Grok implement; **D-55** third try = D-50)
+## 2-fail + 3-fail + stall-advisor — ARCHIVED (ignore)
 
-**Default implementer:** **Composer** for non-UI and **simple UI** (D-65); **visual-judgment UI** → Sol inspect/instruct/verify + Composer implement (D-93; Task→`gpt-5.6-sol-high`; parent Sol Medium may implement inline); **orchestrator** (D-92) completes the ship loop. **Exception:** after **D-50 stuck-task Agree** on the **3rd try**, **Grok implements** that stuck scope only until that ship closes — then resume Sol visual authority + Composer implement (D-93) for visual-judgment UI; Composer otherwise.
+**Ignore** D-19 stall-advisor, D-50/D-55/D-62 stuck-task escalation, and fingerprint-based 3rd-try Grok implement. Those escalation policies are archived.
 
-**D-55 (hard rule — Dan 2026-07-25):** After **2 consecutive fails** on the **same task/ship scope** (session or continued thread), the **next attempt (3rd try) is automatic D-50** — **not** another Composer-only implement+verify retry, **not** a 3rd Ship Verifier retrospective close, **not** another build/Playwright/verify-fix loop without **D-50 Phase A Agree** first. **Fail type and fingerprint do not exempt the 3rd try** from D-50 (fingerprint still governs **2nd-fail** handling only — stall-advisor vs Sonnet diagnose — below).
-
-On the **2nd consecutive fail** on the same scope:
-
-- **Same failure fingerprint as 1st** → **Grok stall-advisor** (mandatory; § below) — hypotheses feed **D-50 Agree**; **no** Composer-only “attempt 3” after stall-advisor.
-- **Different fingerprint** → **Sonnet 5** diagnose-only (root cause, hypothesis) — feeds **D-50 Agree**; **no** Composer-only “attempt 3” after diagnose.
-
-- Sonnet (pre-D-50) = **diagnostic / Agree peer** — no commits, no file edits, no ship loop except as **stuck-task Agree** participant (D-50).
-- Grok stall-advisor = **advisory only** — hypotheses + next experiments; no commits, no file edits, no ship loop.
-
-**Counting failures (consecutive on same scope):** any failed **implement+verify** cycle (`npm run build`, `verify:*` / Playwright, local UI Playwright fix loops), **Ship Verifier FAIL** (including after incomplete fix-closure re-verify), and equivalent stuck-ship validation failures on the **same task/ship scope**. Security-gate Sonnet runs are separate — not counted. **Two consecutive counted fails → 3rd try = D-50 automatically** — Dan does not need to say "escalate." Fingerprint match is **not** required to trigger D-50 on the 3rd try (**D-55**). **D-54:** Ship Verifier evidence-gap closes follow the same consecutive-fail counter — **no 4th** retrospective Ship Verifier close on the same scope without **D-50 Agree** completed.
-
-### Same failure fingerprint (D-19)
-
-Two consecutive fails on the same task scope share a fingerprint when the **normalized failure key** matches:
-
-| Source | Fingerprint key |
-|--------|-----------------|
-| `verify:*` / `scripts/verify-*.mjs` | script name (or npm script) + first failed assertion or error message (whitespace-normalized; strip timestamps/paths that drift per run) |
-| `npm run build` / `tsc` | error code + file + line (e.g. `TS2322:src/foo.ts:42`) |
-| Playwright / runtime | test or step name + error class + stable message substring (first 120 chars, normalized) |
-| Ship Verifier (Grok post-push) | `ship-verifier` + finding class — for mandatory **evidence gaps** use `ship-verifier + missing:<token>` where `<token>` is one of `ui-readability`, `ui-playwright`, `build-checker`, `ui-before-after`, `security-gate`, `solution-verifier`, `sonnet-instruct`, `high-risk-adversarial`, `sonnet-verify` (include all missing tokens, **sorted**); optional suffix `+commits:<short-range>` when the same ship scope spans multiple pushes in one conversation; whitespace-normalized; strip drifting paths/timestamps/task-ids from the key |
-
-**Different fingerprint** on 2nd fail → skip Grok stall-advisor; **Sonnet diagnose-only** on 2nd fail (implement+verify path) — **2nd fail always counts** toward D-55. Ship Verifier: **2nd same fingerprint** → mandatory stall-advisor (**D-54**); **2nd different fingerprint** still counts as the 2nd consecutive fail; **3rd try** on scope = **D-50** regardless of fingerprint (**D-55**).
-
-### Failure sequence (ordered)
-
-1. **1st fail** → Composer retry (+ optional self-trace per `MODEL_DOSSIER.md` tag `composer-trace`) — this is **attempt 2**.
-2. **2nd consecutive fail** on same scope → **2nd-fail lane only** (counts toward D-55): **same fingerprint** → **Grok stall-advisor** (mandatory); **different fingerprint** → **Sonnet 5** diagnose-only. **Do not** start another ordinary Composer implement+verify / Ship Verifier close / verify-fix as the “3rd try.”
-3. **3rd try (automatic D-55 + D-50)** → **D-50 stuck-task escalation** (§ below) — **mandatory** after two consecutive fails: **Grok ↔ Sonnet 5** peer deliberation until **Agree** on root cause + exact fix plan (Solution-style Agree + D-30/D-33; incorporate stall-advisor / Sonnet diagnose output); if scope touches CF/rules/auth, Sonnet uses **diagnose/Agree** role (security gate slug per `security-review-gate.mdc` when high-risk — separate mandatory gate before push unchanged) → **Grok implements** agreed fix for that scope only → normal D-43 verify ladder (UI Playwright / Build Checker when triggered; **orchestrator only** commit + push + deploy — implementer workers never ship; Ship Verifier; Sonnet security gate before push if high-risk) → **Sol visual authority + Composer implement (D-93) / Composer (non-UI)** resume for the next task.
-4. **Sonnet diagnose-only without two prior consecutive fails** — when **only one** fail so far and ANY of: `confStart < 70`; Dan says "still broken" without new hypothesis (after 1st-fail self-trace); architecture unclear after one Composer pass. Composer implements after Sonnet returns — **not** a substitute for step 3 when two consecutive fails already occurred (**D-55** blocks ordinary attempt 3).
-
-Other Sonnet triggers: security verifier before push; architecture unclear after synthesis. **Not** for scouts or routine T0/T1/T2 before 1st fail + retry. Opus 4.6 = locked fallback only if Sonnet security gate returns HIGH Composer cannot resolve.
-
-## 3-fail stuck-task escalation (D-50 — Dan 2026-07-24; **3rd try mandatory D-55**)
-
-**Trigger:** **Two consecutive fails** on the **same task/ship scope** → the **next attempt (3rd try) is automatic D-50** (**D-55**): any mix of implement+verify, `npm run build`, Playwright/`verify:*`, and Ship Verifier FAILs counts; **fingerprint match not required** for D-50 on the 3rd try. Includes post–stall-advisor and post–Sonnet-diagnose on the 2nd fail — those lanes do **not** authorize a Composer-only 3rd attempt. **Automatic** — not gated on Dan saying "escalate."
-
-**Phase A — Agree (readonly Tasks):** Orchestrator (usually Composer) synthesizes failure history + fingerprints → dispatch **Grok** (`cursor-grok-4.5-high-fast`, `generalPurpose`, `readonly`) and **Sonnet 5** (`claude-sonnet-5-thinking-high` per D-38 allowlist; on rejection retry next allowlist slug, `generalPurpose` or `security-review` when CF/rules/auth in scope — **diagnose/Agree only**, not implementation) → peer deliberate until **Agree** on root cause + **exact fix plan** (file paths, acceptance = named `verify:*` PASS). Max 3 Agree cycles; unresolved → present both positions to Dan. **Evidence:** `stuck-task-agree: <grok-task-id> + <sonnet-task-id>` + model lines + verdict **Agree** (or `escalated to Dan`).
-
-**Phase B — Implement (Grok carve-out):** **Grok** (Task `generalPurpose`, `cursor-grok-4.5-high-fast` or orchestrating Grok parent **only for this stuck scope**) writes product code per agreed plan — **overrides D-43/D-37 Composer-only implementer lock for this stuck task only**. Grok-as-implementer **never** commits, pushes, or deploys (orchestrator owns ship). **Evidence:** `stuck-implementer: grok (<task-id or inline session>)` + `implementer-exception: D-50 stuck scope`.
-
-**Phase C — Close stuck ship:** Run normal post-implement ladder on the agreed diff. **High-risk/T3 stuck ships:** close via **D-60 Phases 3–5** (`high-risk-adversarial:` → `sonnet-verify:` → D-38) — do **not** substitute Build Checker / UI Playwright as if D-60 were absent. Non-high-risk: UI Playwright when visible UI; Build Checker when judgment needed; **orchestrator** commit + push + deploy (implementer workers never ship); Sonnet **security gate** before push when high-risk; Ship Verifier after push. Stuck-task ship **done** → **Sol visual authority + Composer implement (D-93) / Composer (non-UI)** resume for new work (D-43 lock restored).
-
-**D-62 — Post-D-50 retry rounds (Dan 2026-08-05):** If after a completed **D-50 Phase A Agree → Phase B Grok implement** the **same task/ship scope** still fails under the same counted-fail classes as D-50 (implement+verify / build / Playwright / Ship Verifier — security-gate runs excluded), do **not** resume Composer-only implement+verify and do **not** open unbounded retries. Allow at most **2 additional retry rounds**, each = full **Phase A** (Grok↔Sonnet peer Agree on revised root cause + exact fix plan; Max 3 Agree peer iterations per round unchanged) → **Phase B** (Grok implements; still never commits/pushes/deploys) → Phase C ladder. **Grok remains stuck-scope implementer** across D-50 + D-62 rounds until ship closes or Dan escalate. Evidence each round: `stuck-task-agree: … (d62-round N/2)` + `stuck-implementer: grok …`. After **2** D-62 rounds still failing → **STOP** — escalate to Dan with clarifying questions (what's still broken, acceptance, scope); no 3rd D-62 round, no Composer spin. Amends D-50/D-55. Platform parity D-32.
-
-**Platform parity:** D-32 — identical on desktop PC, mobile Cursor, cloud VM.
-
-## Grok stall-advisor auto-invoke (Dan 2026-07-10 — D-19)
-
-**Pain event:** Dan 2026-07-10 consecutive same-failure stall — Composer retried identical fixes without a cheap pivot.
-
-Dispatch exactly **one** read-only Task when **2nd consecutive fail** on the same task/ship scope shares the **same failure fingerprint** as the 1st — from **implement+verify** **or** from **Ship Verifier FAIL** (D-54 evidence-gap class):
-
-```text
-Task({
-  subagent_type: "generalPurpose",
-  model: "cursor-grok-4.5-high-fast",
-  readonly: true,
-  description: "Stall advisor",
-  prompt: "…symptom, fingerprint, task scope, files touched, prior fix attempts, self-trace block… Return hypotheses + ranked next experiments only — no implementation."
-})
-```
-
-**Evidence:** completion report MUST include `stall-advisor: <task-id>` + `model: cursor-grok-4.5-high-fast`, or `stall-advisor: N/A (fingerprints differed)`. Missing Task id when trigger fired = **NOT RUN**.
-
-**When NOT to invoke:** 1st fail only (including 1st Ship Verifier FAIL); 2nd fail with different fingerprint on implement+verify (→ Sonnet diagnose per § 2-fail); security-gate Sonnet; Repair Verifier on Dan repair intent; Planning Verifier on planning questions (§ Planning verify loop); Q&A Verifier on non-trivial Q&A (§ Q&A verify loop); Critical Reviewer pre-decision; Dan says skip. **One run per fingerprint per task/ship scope** — after **two consecutive fails**, **3rd try = D-50** § 3-fail (**D-55** — not a second stall-advisor; not another Composer-only retry; no 4th retrospective Ship Verifier close without Agree — **D-54**).
-
-**vs Ship Verifier / Repair Verifier / Planning Verifier / Q&A Verifier / Critical Reviewer / high-risk-adversarial:** orthogonal roles — Ship Verifier = post-ship scope check (its **same-fingerprint FAIL ladder** feeds § 2-fail/D-50 per D-54, distinct Task from stall-advisor); Repair Verifier = Dan repair-intent pre-close (§ Repair loop); Planning Verifier = pre-present planning accuracy (§ Planning verify loop); Q&A Verifier = pre-present Q&A accuracy (§ Q&A verify loop); Critical Reviewer = pre-finalize harness/architecture decisions; **`high-risk-adversarial:`** = D-60 Phase 3 product T3 diff review (`high-risk-sonnet-loop.mdc`); stall-advisor = mid-task same-failure pivot. Same model slug; never satisfy repair + ship + stall + Critical Reviewer + high-risk-adversarial with one Task unless explicitly same scope/event.
+**Current procedure from now on:** `.cursor/rules/lean-agent-process.mdc` § **Escalation policy (D-96)**. Archive: `PROJECT_STATUS/archives/escalation-policies-archive.md`.
 
 ## Security gate
 
@@ -267,7 +177,7 @@ Invocation, model lock, and evidence requirements: **`security-review-gate.mdc`*
 
 ## Task model start failures (Couldn't start)
 
-UI **"New subagent → Couldn't start"**, Task **"Invalid model selection"**, or **"Model could not be resolved"** = **platform rejection of that slug** — not a soft skip. Immediately retry with the next allowlisted slug for that lane (`fallback-from:`). Grok verifier/stall/ship/planning/Q&A Tasks use **`cursor-grok-4.5-high-fast` only** (do not dispatch `grok-4.5-fast-xhigh`). Security gate preference: **`claude-sonnet-5-thinking-high` first** per `security-review-gate.mdc` (D-38 allowlist). Do not halt the verify/ship loop on the first failed start when another allowlisted slug remains.
+UI **"New subagent → Couldn't start"**, Task **"Invalid model selection"**, or **"Model could not be resolved"** = **platform rejection of that slug** — not a soft skip. Immediately retry with the next allowlisted slug for that lane (`fallback-from:`). **Current Grok review/orchestrator slug:** **`grok-4.7-high`** (Grok 4.7, reasoning HIGH, **fast OFF**, context 256k) — do **not** dispatch `cursor-grok-4.5-high-fast`, `-fast`, `xhigh`, or 500k/max Grok. **CI Sonnet backup:** **`claude-sonnet-5-thinking-high`** on `requiresSonnetBackup()` paths. **Ladder Sonnet/Opus:** latest catalog slugs (fast OFF) per `lean-agent-process.mdc` § Escalation policy — distinct from CI backup. Historical verifier Task examples below may cite retired `-fast` slugs; **do not follow those as current dispatch.** HIGH review preference: **`grok-4.7-high` first**. CI Sonnet backup **`claude-sonnet-5-thinking-high`** only on `requiresSonnetBackup()` paths. Do not halt the verify/ship loop on the first failed start when another allowlisted slug remains.
 
 ## Post-change model audit
 
@@ -282,7 +192,7 @@ After every substantive code/config change, brief audit before reporting done.
 | Change | Archetype | Tier | Worker | Scouts parallel? | Escalation review? | Verdict |
 ```
 
-When security gate triggered: `security-gate-id: <uuid or bc-<uuid>>`, `model: <Sonnet gate slug per security-review-gate.mdc D-38 allowlist>` (recommended; mechanical `gate-check` CI does not require `model:` when the id is valid), `actual model invocation evidence: yes/no/unknown`, `verdict: PASS|MEDIUM|HIGH|NOT RUN`. No valid id → **NOT RUN**, not PASS.
+When HIGH security gate triggered: `security-gate-id: <uuid or bc-<uuid>>`, `model: grok-4.7-high`, plus `model: claude-sonnet-5-thinking-high` on `requiresSonnetBackup()` paths, `actual model invocation evidence: yes/no/unknown`, `verdict: PASS|MEDIUM|HIGH|NOT RUN`. Mechanical CI requires both id and allowlisted `model:`. No valid id → **NOT RUN**, not PASS.
 
 Complete ship loop (`ship-loop.mdc`) before declaring done for code/config changes.
 
@@ -290,27 +200,27 @@ Complete ship loop (`ship-loop.mdc`) before declaring done for code/config chang
 
 | Tier | Actor | Role | Auto-invoked |
 |------|-------|------|--------------|
-| 0 (free) | Composer 2.5 + scripts | Builder + mechanical checks: build, `away:validate`, `verify:*`, diff-vs-scope paths, mandatory report lines | Always (existing behavior) |
-| 1 (cheap) | Grok 4.5 Fast — **Ship Verifier** | Post-ship scope/correctness + missed-security-gate check | High-risk / CF/rules/security/migrations/integrations / large multi-file / production-sensitive — **not** tiny-fast-safe FE (§ Ship Verifier; D-65) |
-| 1b (cheap) | Grok 4.5 Fast — **Stall Advisor** | Mid-task same-failure pivot — hypotheses + next experiments only | 2nd consecutive same fingerprint on same task (§ Grok stall-advisor) — **PROTECTED** |
-| 1c (cheap) | Grok 4.5 Fast — **Repair Verifier** | Pre-close repair scope/result on Dan repair intent | Dan says repair/fix/debug/try again/correct this (§ Repair loop) |
-| 1d (cheap) | Grok 4.5 Fast — **Planning Verifier** | Pre-present accuracy of planning/roadmap/queue answers | Planning question triggers (§ Planning verify loop) |
-| 1e (cheap) | Grok 4.5 Fast — **Q&A Verifier** | Pre-present accuracy on consequential Q&A | Security/arch/ambiguous state/destructive/deploy guidance only (§ Q&A; D-65) — not routine factual |
-| 1f (cheap) | Grok 4.5 Fast — **Solution Verifier** | Pre-implementation approach agreement | Only when multiple paths / unclear SoT / ambiguous data model / multi-file diverge risk (§ D-36; D-65) |
-| 1g (cheap) | Grok 4.5 Fast — **Build Checker** | Judgment on uncommitted diff vs scope | When interpretation/diagnosis/moderate-high/cross-boundary — **not** to re-run green mechanical build (§ D-65) |
-| 1h (cheap) | Grok 4.5 Fast — **UI Playwright Verifier** | UI judgment from logs/screenshots; live re-run only when criteria met | Visual-judgment UI or incomplete evidence — **not** auto re-run after worker verify PASS (§ D-45; D-65). High-risk → N/A (D-60) |
-| 2 (security) | Sonnet 5 | **D-94 HIGH review** of the final diff per `security-review-gate.mdc` | HIGH paths only. Evidence `security-gate-id:`. Replaces D-60 four-pass + separate D-38 stack. |
-| 3 (rare) | Fable 5 — **Work Verifier** | Deep verification: spec phase boundaries, escalations, Dan-invoked | Fable-spec phase boundary; Ship Verifier escalates ambiguity/architecture; Dan says "fable verify" |
+| 0 (free) | Composer 2.5 Standard, Fast OFF + scripts | Builder + mechanical checks: build, `away:validate`, `verify:*`, diff-vs-scope paths, mandatory report lines | Always (existing behavior) |
+| 1 (cheap) | ~~Ship Verifier~~ | **RETIRED (D-94)** — tests + PR CI | Do not invoke |
+| 1b | ~~Stall Advisor~~ | **RETIRED** — use **D-96** coding ladder | Do not invoke |
+| 1c (cheap) | Grok 4.7 High, Fast OFF — **Repair Verifier** | Pre-close repair scope/result on Dan repair intent | Dan says repair/fix/debug/try again/correct this (§ Repair loop). Failed repairs then follow D-96. |
+| 1d (cheap) | Grok 4.7 High, Fast OFF — **Planning Verifier** | Pre-present accuracy of planning/roadmap/queue answers | Planning question triggers (§ Planning verify loop) |
+| 1e (cheap) | Grok 4.7 High, Fast OFF — **Q&A Verifier** | Pre-present accuracy on consequential Q&A | Security/arch/ambiguous state/destructive/deploy guidance only (§ Q&A; D-65) — not routine factual |
+| 1f (cheap) | ~~Solution Verifier~~ | **RETIRED (D-94)** | Do not invoke |
+| 1g (cheap) | ~~Build Checker~~ | **RETIRED (D-94)** | Do not invoke |
+| 1h (cheap) | Grok 4.7 High, Fast OFF — **UI Playwright Verifier** | UI judgment from logs/screenshots; live re-run only when criteria met | Visual-judgment UI or incomplete evidence — **not** auto re-run after worker verify PASS (§ D-45). HIGH uses D-94 Grok review. |
+| 2 (security) | Grok 4.7 High, Fast OFF | **D-94 HIGH review** of the final diff per `security-review-gate.mdc` | HIGH paths only. Evidence `security-gate-id:` + `model: grok-4.7-high`. CI Sonnet backup on `requiresSonnetBackup()`. Replaces D-60 four-pass. |
+| 3 (rare) | Fable 5 — **Work Verifier** | Deep verification: spec phase boundaries, escalations, Dan-invoked | Fable-spec phase boundary; Grok accuracy review escalates ambiguity/architecture; Dan says "fable verify" |
 
 Evidence standard (every tier): Task id + model line in the report, else **NOT RUN**. After each verifier/gate verdict, log via `npm run verifier:log -- --role <role> --verdict <verdict> --task-id <id> --model <slug>`; `--real yes|no` labels non-PASS findings only (real vs noise; PASS rows stay `na`); `npm run verifier:stats` finding-precision output is admissible evidence for Harness V1 Freeze (D-16) decisions.
 
-**Dispatcher verifies (D-37 — Dan 2026-07-17; verify-dedup amend 2026-07-19; D-92 orchestrator may be Grok 4.6 parent):** work is done by Composer (Sol is visual planner/verifier unless parent is already Sol Medium); orchestrators never inline-edit product when Composer is available. Before ship/present, the orchestrator MUST: (1) read returned diff vs agreed scope; (2) confirm worker reported clean `build` and PASS on affected `verify:*`/Playwright **by exact script name** in that ship cycle; (3) route normal verifier lanes above. Dispatcher MUST NOT re-run those same `verify:*`/Playwright scripts in that cycle when (2) holds, unless: evidence missing/ambiguous, diff shows scope drift, those scripts FAILed earlier this cycle, or Dan asks recheck. Optional cheap spot-check of `build` / `away:validate` if worker omitted them. After deploy, `:prod` runs once on the deploy path — worker `:prod` PASS for named scripts counts; dispatcher need not re-run them. Does not weaken security gate, Ship Verifier, fix-closure, or other ladder tiers. Never silently trust a returned diff.
+**Dispatcher verifies (D-37 — Dan 2026-07-17; verify-dedup amend 2026-07-19; D-96 orchestrator = Grok 4.7 High `grok-4.7-high`, fast OFF):** work is done by Composer (Sol is visual planner/verifier unless parent is already Sol Medium); orchestrators never inline-edit product when Composer is available. Before ship/present, the orchestrator MUST: (1) read returned diff vs agreed scope; (2) confirm worker reported clean `build` and PASS on affected `verify:*`/Playwright **by exact script name** in that ship cycle; (3) route normal verifier lanes above. Dispatcher MUST NOT re-run those same `verify:*`/Playwright scripts in that cycle when (2) holds, unless: evidence missing/ambiguous, diff shows scope drift, those scripts FAILed earlier this cycle, or Dan asks recheck. Optional cheap spot-check of `build` / `away:validate` if worker omitted them. After deploy, `:prod` runs once on the deploy path — worker `:prod` PASS for named scripts counts; dispatcher need not re-run them. Does not weaken security gate, fix-closure, or other ladder tiers. Ship Verifier is RETIRED. Never silently trust a returned diff.
 
 ## Fix-closure rule (universal — Dan 2026-07-08)
 
-When any verifier/reviewer model (Repair Verifier/Grok, Planning Verifier/Grok, Q&A Verifier/Grok, Ship Verifier/Grok, Solution Verifier/Grok, **UI Playwright Verifier/Grok**, **D-60 high-risk-adversarial Grok**, **Sonnet high-risk final verify (D-60)**, security gate/Sonnet, Work Verifier/Fable, Critical Reviewer/Grok on blocking findings) reports an issue and Composer applies fixes, the **SAME model re-verifies before the finding closes** — in every context (interactive, away, overnight). One re-verify cycle per existing loop bounds; still failing → escalate per that role's rule. Composer self-attesting "fixed" NEVER closes a finding. Evidence: the completion report must include `fix-verified: <re-verify task-id>` (same-model) for every closed finding; a finding without it stays OPEN and blocks the next ship per the Ship Verifier blocking rule.
+When any current verifier/reviewer model (Repair Verifier/Grok, Planning Verifier/Grok, Q&A Verifier/Grok, **UI Playwright Verifier/Grok**, D-94 HIGH Grok review, CI Sonnet backup, D-96 ladder Sonnet/Opus, Work Verifier/Fable, Critical Reviewer/Grok on blocking findings) reports an issue, the repair follows the **D-96** ladder and the **same escalated/reviewing model re-verifies before the finding closes**. **RETIRED reviewers:** Ship Verifier, Solution Verifier, Build Checker, D-60 adversarial/final verify — in every context (interactive, away, overnight). One re-verify cycle per existing loop bounds; still failing → escalate per that role's rule. Composer self-attesting "fixed" NEVER closes a finding. Evidence: the completion report must include `fix-verified: <re-verify task-id>` (same-model) for every closed finding; a finding without it stays OPEN and blocks the next ship.
 
-**D-92 Composer-implementation review (Grok parent):** Grok must review the actual diff/result, not Composer’s summary. After one failed Composer repair of the **same verified defect**, Grok takes over that scope (§ Default model routing — Composer-repair + Grok takeover). That path does **not** replace this section’s Task-lane fix-closure, the Dan-intent Repair loop (max 3), or D-50 for build/Playwright/Ship counted fails. High-risk still closes through D-60/D-38.
+**Composer/Grok repair (D-96):** Grok reviews actual diff/tests per ladder step 2; takeover at step 3+. **RETIRED:** D-92 takeover, D-50 counted-fail ladder. HIGH closes through D-94 Grok review + D-38 evidence.
 
 ### Peer deliberation (D-30 — Dan 2026-07-12)
 
@@ -319,7 +229,7 @@ Verifier findings are proposals, not orders — the verifier is a peer, never th
 - **Operational test:** each finding closes as exactly one of `adopted` | `rebutted (verifier agreed)` | `escalated to Dan`; the verifier's next turn must explicitly accept or reject each rebuttal (not merely restate FAIL).
 - **Security HIGH:** the author may rebut with reasoning, but an unresolved HIGH still blocks push (hard stop unchanged).
 - **Planning/Q&A loops:** "present only the verifier-PASS answer" does not override this — after max cycles with unresolved items, present both positions (existing exhausted-caveat path).
-- **Advisory lanes** (stall-advisor hypotheses, non-blocking Critical Reviewer notes): dispositions required only when a finding would change the artifact.
+- **Advisory lanes** (non-blocking Critical Reviewer notes; **stall-advisor RETIRED** per D-96): dispositions required only when a finding would change the artifact.
 - **Fix-closure unchanged:** the reporter re-verifies the AGREED fixes before closure.
 - **Evidence:** when findings ≥ 1, completion reports include a disposition line, e.g. `findings: 6 adopted, 2 rebutted (verifier agreed), 1 escalated to Dan`; omit or use `findings: none` when zero.
 
@@ -327,13 +237,13 @@ Verifier findings are proposals, not orders — the verifier is a peer, never th
 
 **Trigger:** Dan expresses explicit **repair intent** on broken behavior — e.g. repair, fix, debug, try again, correct this (or equivalent steering to correct already-broken behavior, not greenfield build).
 
-**Flow:** dispatch routed verifier → FAIL → Composer fix only → **same verifier** re-verify per § Fix-closure rule → repeat until PASS. **Max 3 fix cycles** (initial verify + up to 3 Composer fix→re-verify rounds) then escalate Dan. Composer never self-closes a verifier finding.
+**Flow:** dispatch routed verifier → FAIL → Composer fix only → **same verifier** re-verify per § Fix-closure rule. If the repair still fails, follow the **D-96** coding ladder in `lean-agent-process.mdc` (do not run a separate max-3 Composer loop, stall-advisor, or D-50). Composer never self-closes a verifier finding.
 
 | Repair class | Verifier model | Task type |
 |---|---|---|
-| UI / verify script / logic (default) | Grok 4.5 Fast | `generalPurpose`, `readonly`, `model: cursor-grok-4.5-high-fast` |
-| 2nd consecutive same failure fingerprint (D-19) | Grok stall-advisor first; Sonnet diagnose-only if still stuck | unchanged § 2-fail / Grok stall-advisor |
-| Security / auth / rules / CF touched in repair | Sonnet 5 | `security-review`, Sonnet gate slug per `security-review-gate.mdc` D-38 allowlist |
+| UI / verify script / logic (default) | Grok 4.7 High, Fast OFF | `generalPurpose`, `readonly`, `model: grok-4.7-high` |
+| Actionable repair failure | **D-96** coding ladder (`lean-agent-process.mdc`) | not stall-advisor / D-50 |
+| Security / auth / rules / CF touched in repair | Grok 4.7 High HIGH review; CI Sonnet backup `claude-sonnet-5-thinking-high` only on `requiresSonnetBackup()` | `security-review` per `security-review-gate.mdc` |
 | Fable-spec phase or architecture ambiguity | Fable 5 | `work-verifier` per § Work Verifier |
 
 **Dispatch (default repair verifier — Grok):**
@@ -341,18 +251,18 @@ Verifier findings are proposals, not orders — the verifier is a peer, never th
 ```text
 Task({
   subagent_type: "generalPurpose",
-  model: "cursor-grok-4.5-high-fast",
+  model: "grok-4.7-high",
   readonly: true,
   description: "Repair verifier",
-  prompt: "…repair scope, symptom, files touched, verify evidence… PASS/FAIL + exact fix list if FAIL."
+  prompt: "…repair scope, symptom, files touched, verify evidence… PASS/FAIL + exact fix list if FAIL. Fast OFF."
 })
 ```
 
 **Evidence (mandatory on repair completion):** `repair-verifier: <task-id>` + `model:` line; `fix-verified: <re-verify task-id>` per closed finding. Missing Task id when trigger fired = **NOT RUN** — repair not done.
 
-**Orthogonal roles:** Repair verifier = mid-task scope/result on Dan repair intent; Ship Verifier = post-ship; stall-advisor = same-failure pivot (D-19). Same Grok slug; dispatch per context — never satisfy repair + ship + stall with one Task unless explicitly same scope.
+**Orthogonal roles:** Repair verifier = mid-task scope/result on Dan repair intent; Ship Verifier = post-ship (**dropped D-94** — historical only). **RETIRED:** stall-advisor (D-19) — actionable repair failures use **D-96** coding ladder, not stall-advisor Tasks. Dispatch per context — never satisfy distinct roles with one Task unless explicitly same scope.
 
-**Platform parity:** Repair loop follows § Platform parity (D-20) — same verifier routing (Grok / Sonnet / Fable via `Task`), same evidence lines (`repair-verifier:`, `fix-verified:`), same max 3 fix cycles, same fix-closure on all clients; Composer never self-closes a repair finding. Missing Task id on repair completion = **NOT RUN** — repair not done — regardless of client.
+**Platform parity:** Repair loop follows § Platform parity (D-20) — same verifier routing (Grok 4.7 Fast OFF / CI Sonnet backup / Fable via `Task`), same evidence lines (`repair-verifier:`, `fix-verified:`), same fix-closure on all clients. Failed repairs follow the **D-96** ladder, not a max-3 Composer loop. Composer never self-closes a repair finding. Missing Task id on repair completion = **NOT RUN** — repair not done — regardless of client.
 
 ### Planning verify loop (Dan 2026-07-11 — extends § Fix-closure rule)
 
@@ -364,12 +274,12 @@ Task({
 
 **Flow:** scouts per `parallel-agent-strategy.mdc` § Planning question protocol → Composer synthesizes draft → dispatch **Planning Verifier** → PARTIAL/FAIL → Composer revises draft only → **same verifier** re-verify per § Fix-closure rule → repeat until PASS. **Max 3 cycles** (initial verify + up to 2 Composer revise→re-verify rounds). Present the Grok-PASS answer when PASS; on max-cycle exhaustion present **both positions** with **`Caveat: planning-verifier exhausted`** per § Question deliberation (D-33). Composer never self-closes a planning finding.
 
-**Verifier:** Grok 4.5 Fast — one Task per revision cycle:
+**Verifier:** Grok 4.7 High, Fast OFF (`grok-4.7-high`) — one Task per revision cycle:
 
 ```text
 Task({
   subagent_type: "generalPurpose",
-  model: "cursor-grok-4.5-high-fast",
+  model: "grok-4.7-high",
   readonly: true,
   description: "Planning verifier",
   prompt: "…planning question, synthesized draft, scout sources cited… Cross-check: CURRENT_STATE wins over roadmap; away:next head; no invented away IDs; recent main commits/ships not omitted; prod verify caveats; tier/approval gates accurate; known gotchas (e.g. hideSeedDemoRows). PASS | PARTIAL | FAIL + exact fix list if not PASS."
@@ -378,9 +288,9 @@ Task({
 
 **Grok checks (mandatory):** `CURRENT_STATE.md` wins over `docs/roadmap.md`; `npm run away:next -- --minimal` queue head; no invented away IDs; recent ships not omitted; prod verify caveats; tier/approval gates accurate; known gotchas from `gotcha-map.json` (e.g. `hideSeedDemoRows`).
 
-**Evidence (mandatory on planning answers):** `planning-verifier: <task-id>` + `model: cursor-grok-4.5-high-fast` + verdict **PASS** required before present; `fix-verified: <re-verify task-id>` when Grok flagged issues and Composer revised. Missing Task id when trigger fired = **NOT RUN** — do not present ranked options.
+**Evidence (mandatory on planning answers):** `planning-verifier: <task-id>` + `model: grok-4.7-high` + verdict **PASS** required before present; `fix-verified: <re-verify task-id>` when Grok flagged issues and Composer revised. Missing Task id when trigger fired = **NOT RUN** — do not present ranked options.
 
-**Orthogonal roles:** Planning verifier = pre-present planning/roadmap/queue accuracy; Repair verifier = Dan repair intent; Ship Verifier = post-ship; stall-advisor = same-failure pivot (D-19); Critical Reviewer = pre-decision on new gates/architecture. Same Grok slug; dispatch per context — never satisfy planning + repair + ship + stall with one Task unless explicitly same scope.
+**Orthogonal roles:** Planning verifier = pre-present planning/roadmap/queue accuracy; Repair verifier = Dan repair intent; Ship Verifier = post-ship (**dropped D-94** — historical); Critical Reviewer = pre-decision on new gates/architecture. **RETIRED:** stall-advisor — use **D-96** ladder for repair escalation. Dispatch per context — never satisfy distinct roles with one Task unless explicitly same scope.
 
 **Platform parity:** Planning verify loop follows § Platform parity (D-20/D-21) — same verifier routing, evidence lines, max 3 cycles, fix-closure on desktop PC, mobile Cursor, and cloud VM; Composer never self-closes a planning finding.
 
@@ -392,21 +302,21 @@ Task({
 
 **Flow (when triggered):** gather sources → draft privately → dispatch **Q&A Verifier** → FAIL/PARTIAL → Composer revises → same Grok re-verify once → present PASS; unresolved → both positions + `Caveat:` (D-33). **Max 2 cycles**. Composer never self-closes a Q&A finding.
 
-**Verifier:** Grok 4.5 Fast — one Task per cycle:
+**Verifier:** Grok 4.7 High, Fast OFF (`grok-4.7-high`) — one Task per cycle:
 
 ```text
 Task({
   subagent_type: "generalPurpose",
-  model: "cursor-grok-4.5-high-fast",
+  model: "grok-4.7-high",
   readonly: true,
   description: "Q&A verifier",
   prompt: "…Dan's question, draft answer, sources cited… Cross-check facts vs repo/docs; flag wrong terms (e.g. built=done); missing caveats; contradictions. PASS | PARTIAL | FAIL + exact fix list if not PASS."
 })
 ```
 
-**Evidence (mandatory on Q&A answers):** `qa-verifier: <task-id>` + `model: cursor-grok-4.5-high-fast`; `fix-verified: <re-verify task-id>` when Grok flagged issues and Composer revised. Use `qa-verifier: N/A (trivial)` or `qa-verifier: N/A (planning-verifier)` when skipped. Missing Task id when trigger fired = **NOT RUN**.
+**Evidence (mandatory on Q&A answers):** `qa-verifier: <task-id>` + `model: grok-4.7-high`; `fix-verified: <re-verify task-id>` when Grok flagged issues and Composer revised. Use `qa-verifier: N/A (trivial)` or `qa-verifier: N/A (planning-verifier)` when skipped. Missing Task id when trigger fired = **NOT RUN**.
 
-**Orthogonal roles:** Q&A verifier = pre-present factual/explanatory accuracy; Planning verifier = ranked options/roadmap; Repair/Ship/stall/Critical = unchanged. Same Grok slug; one Task per role per event.
+**Orthogonal roles:** Q&A verifier = pre-present factual/explanatory accuracy; Planning verifier = ranked options/roadmap; Repair/Ship/Critical = unchanged (**stall-advisor RETIRED** — D-96 ladder for repairs). One Task per role per event.
 
 **Platform parity:** Q&A verify loop follows § Platform parity (D-20/D-22) — desktop Windows PC, mobile Cursor, and cloud VM identical.
 
@@ -415,7 +325,7 @@ Task({
 **Trigger:** any Dan question that dispatches a qualifier/verifier model (Q&A Verifier, Planning Verifier, or any verifier/reviewer consulted to shape an answer).
 
 - **Deliberate, don't dictate:** the drafting agent and the verifier exchange positions as **peers** until genuine agreement on the best answer — verifier findings are proposals; the author adopts or rebuts with reasoning; the verifier's next turn explicitly accepts or rejects each rebuttal (never merely restates its verdict). Existing max cycles unchanged (Q&A 2; Planning 3).
-- **Orchestrator presents:** the final note to Dan is always authored and delivered by the session's orchestrating agent (D-92: Grok 4.6 preferred; Composer when parent is Composer) in its own words — **never raw verifier output pasted as the answer**. Verifier contribution appears only as evidence lines (`qa-verifier:`, `planning-verifier:`, `fix-verified:`, `findings:`).
+- **Orchestrator presents:** the final note to Dan is always authored and delivered by the session's orchestrating agent (**D-96:** Grok **4.7 High** `grok-4.7-high` orchestrator preferred; Composer when parent is Composer) in its own words — **never raw verifier output pasted as the answer**. Verifier contribution appears only as evidence lines (`qa-verifier:`, `planning-verifier:`, `fix-verified:`, `findings:`).
 - **Unresolved after max cycles:** the orchestrator presents **both positions** with a `Caveat:` line — never silent compliance, never silent dismissal.
 - Platform parity automatic per D-32 default (desktop Windows PC, mobile Cursor, cloud VM).
 
@@ -423,42 +333,36 @@ Task({
 
 **Standing default (D-65 risk-based):** Follow § Risk-based routing lane table. Do **not** auto-run Solution + UI Playwright + Build Checker + Ship on routine T1. **Ship lock (D-92):** implementer workers never commit/push/deploy; orchestrator owns ship. See `.cursor/rules/composer-grok-collab.mdc`.
 
-**Implementer lock:** Non-Composer/non-Sol parents MUST Task **`composer-2.5-fast`** for simple UI / non-UI; for **visual-judgment UI** Task **`gpt-5.6-sol-high`** (directly — no Medium Task attempt) to inspect+instruct, then Composer to implement (D-93) — never `resume: "self"` except D-50 stuck scope or D-92 Composer-repair takeover. Composer may implement simple UI and non-UI inline. Sol Medium parent may implement visual-judgment UI inline as Medium.
+**Implementer lock:** Non-Composer/non-Sol parents MUST Task **`composer-2.5`** (Standard, fast OFF) for simple UI / non-UI; visual-judgment UI → **`gpt-5.6-sol-high`** then Composer (D-93) — never `resume: "self"` except **D-96** ladder step 3+ Grok 4.7 repair. Sol Medium parent may implement visual-judgment UI inline.
 
-**Pre-edit ordering (D-48):** When Solution Verifier runs (not N/A), **PASS** must precede the **first repo write**. Evidence before edits; implement-first = **NOT RUN**.
+**Solution Verifier — RETIRED (D-94).** Do not dispatch. Historical trigger text is not current procedure. Repair failures use the D-96 ladder.
 
-**Trigger Solution Verifier:** multiple plausible implementation paths; architecture/SoT unclear; data-model behavior ambiguous; multi-file behavior could diverge. **Skip when:** approach obvious; tightly scoped; no architecture choice; existing helper/SoT known; deterministic tests cover the change; T0 tiny; excluded paths; repair/planning/Q&A-owned; approved away specs; Critical subsumes; high-risk → D-60 instruct; stuck-task-agree.
+**Flow (current):**
+1. **Implement** — Composer (simple/non-UI, or visual-judgment after Sol instruct — D-93); mechanical build/verify; D-51 on visible UI.
+2. **Review** — Grok 4.7 accuracy review of Composer code. HIGH may double as security review.
+3. **Repair failures** — D-96 ladder.
+4. **Ship** — orchestrator opens draft PR. Build Checker and Ship Verifier are RETIRED.
 
-**Flow (only phases that the lane table requires):**
+**Evidence:** MODEL EVIDENCE + `ladder-step:` per SSOT. Do not invent Solution/Build/Ship Task ids.
 
-1. **Agree** — only when Solution Verifier triggers (max 2 cycles; unresolved → Dan).
-2. **Implement** — Composer (simple/non-UI, or visual-judgment after Sol instruct — D-93); mechanical build/verify; D-51 on visible UI.
-2b. **UI judgment** — per § UI Playwright (D-45/D-65); often N/A after worker verify PASS.
-3. **Build Checker** — only when lane table requires judgment (not to re-run green `npm run build`).
-4. **Ship** — only when Ship Verifier triggers; run `npm run ship:evidence-preflight` first (D-65).
-
-**Build Checker skips** (`build-checker: N/A (<reason>)`): T0/tiny; mechanical green + no judgment needed; excluded paths; repair-owned; simple UI with worker verify PASS. **Must run** when cross-boundary / moderate-high complexity / failure diagnosis / scope-vs-diff judgment needed.
-
-**Evidence:** include lines **for lanes that fired** (or valid N/A). Missing a required line when its trigger fired = **NOT RUN**. Do not invent Solution/Build/UI-PW/Ship lines for lanes that D-65 skipped.
-
-**Dispatch (Solution Verifier):**
+**Dispatch (Solution Verifier) — RETIRED, do not run:**
 
 ```text
 Task({
   subagent_type: "generalPurpose",
-  model: "cursor-grok-4.5-high-fast",
+  model: "grok-4.7-high",
   readonly: true,
   description: "Solution verifier",
   prompt: "…Dan's directive, proposed approach, files, risks, alternative… Challenge: simpler approach? wrong files? missed constraint (rules/gotchas/scope)? PASS | PARTIAL | FAIL + exact objections."
 })
 ```
 
-**Dispatch (Build Checker — before commit):**
+**Dispatch (Build Checker — before commit) — RETIRED, do not run:**
 
 ```text
 Task({
   subagent_type: "generalPurpose",
-  model: "cursor-grok-4.5-high-fast",
+  model: "grok-4.7-high",
   readonly: true,
   description: "Build checker",
   prompt: "…agreed solution summary, git status/diff (uncommitted), verify script names PASS… Diff matches agreed solution + scope? Extra files? Missing pieces? PASS | FAIL + exact fix list."
@@ -473,11 +377,11 @@ Task({
 
 **Live Grok Playwright re-run only when:** visual behavior is subtle; prior test evidence incomplete; regression risk meaningful; or verifier identifies a reason to challenge the first pass. Visual-judgment UI more often warrants judgment; simple wording/column swaps usually do not.
 
-**Flow when Grok lane fires:** Grok returns PASS or file:line fix list → Composer fixes (visual-judgment: after Sol instruct; simple UI: Composer directly) → same Grok re-verifies (max 3). Never self-close Grok findings.
+**Flow when Grok lane fires:** Grok returns PASS or file:line fix list → Composer fixes once (visual-judgment: after Sol instruct; simple UI: Composer directly) → same Grok re-verifies. If still failing, follow the **D-96** ladder. Never self-close Grok findings.
 
 **Readability:** Sol completes D-63 DoD (`ui-readability: PASS`) only when Sol is visual authority on the change (Sol PASS after inspect of actual before/after; Composer may have applied the pixels). Simple UI → mechanical D-42; `ui-readability: N/A (simple-ui — D-65)`.
 
-**High-risk:** `ui-playwright-verifier: N/A (high-risk — D-60 sonnet-verify owns Playwright)`.
+**HIGH:** UI Playwright does not replace the D-94 Grok HIGH review.
 
 **Skips:** no visible UI; docs/rules-only; worker verify PASS on simple UI.
 
@@ -485,17 +389,9 @@ Task({
 
 ## Ship Verifier auto-invoke (Grok — Dan 2026-07-08; amended D-65)
 
-**Keep Ship Verifier for:** high-risk; backend/CF/rules; security; migrations; integrations; large multi-file; production-sensitive fixes.
+**Ship Verifier — RETIRED (D-94).** Do not dispatch. Tests + PR CI are the safety net.
 
-**Skip Ship Verifier for tiny fast-safe frontend** (predicate in § Risk-based routing): mechanical deploy / `:prod` (when applicable) is sufficient → `ship-verifier: N/A (tiny-fast-safe — D-65)`. Also `N/A (paths excluded)` for docs/PROJECT_STATUS/`.cursor`/README/`functions/lib`-only.
-
-**Still path-classed (never by commit message prefix)** when Ship **does** apply: `src/`, `functions/src/`, `public/`, `index.html`, behavior-bearing `scripts/*.mjs`. Multi-commit session = one range.
-
-**Preflight (D-65 — mandatory before Ship Task):** run `npm run ship:evidence-preflight -- --class <tiny-fast-safe|default|t2-prod-sensitive|high-risk>` on the draft completion report. **FAIL → fix evidence formatting; do not dispatch Ship.** Preflight fail **does not** count as Ship FAIL toward D-54/D-55.
-
-**Dispatch + evidence:** when Ship applies, after push + preflight PASS, one Grok Task. Report `ship-verifier: <task-id>` or valid N/A. Missing when triggered = NOT RUN (blocks next ship that requires Ship).
-
-**Loop bounds (D-54 + D-55):** unchanged for real Ship FAILs — but **evidence-format-only gaps should be caught by preflight**, not a second Ship Task. 1st FAIL → fix-closure; 2nd same fingerprint → stall-advisor; 3rd try → D-50.
+**Loop bounds:** Ship Verifier **dropped (D-94)** — do not dispatch. Historical D-54/D-55 text retired; repair failures → **D-96** ladder.
 
 **Security:** Ship never judges security — directs Composer to D-38; Sonnet closes its own findings.
 
@@ -503,7 +399,7 @@ Task({
 
 ## Critical Reviewer auto-invoke (Grok — Dan 2026-07-08)
 
-Dispatch exactly ONE read-only Task (`subagent_type: "generalPurpose"`, `model: "cursor-grok-4.5-high-fast"`, `readonly: true`) BEFORE finalizing or presenting, when ANY of:
+Dispatch exactly ONE read-only Task (`subagent_type: "generalPurpose"`, `model: "grok-4.7-high"`, `readonly: true`) BEFORE finalizing or presenting, when ANY of:
 
 - New `.cursor/rules/` file, or an edit changing >30 lines of an existing rule/protocol file
 - A plan with ≥3 phases or touching ≥5 files is about to be presented for approval
@@ -511,12 +407,12 @@ Dispatch exactly ONE read-only Task (`subagent_type: "generalPurpose"`, `model: 
 - An architecture decision with ≥2 competing options is being put to Dan
 - Dan says "grok review" or "devil's advocate"
 
-Never auto-invoke for: routine code/UI edits, bug fixes, deploys, security review (Sonnet owns it), rule tweaks ≤10 lines, or executing an already-reviewed plan. One run per decision — rerun only on material plan change. Evidence: completion report must cite the Task id + model line (same standard as security gate) or the review = NOT RUN. Full role spec: `MODEL_DOSSIER.md` tag `critical-reviewer`. **Orthogonal to D-60:** one Task never satisfies both Critical Reviewer and product `high-risk-adversarial:`.
+Never auto-invoke for: routine code/UI edits, bug fixes, deploys, HIGH security review (Grok 4.7 owns it), rule tweaks ≤10 lines, or executing an already-reviewed plan. One run per decision — rerun only on material plan change. Evidence: completion report must cite the Task id + model line (same standard as security gate) or the review = NOT RUN. Full role spec: `MODEL_DOSSIER.md` tag `critical-reviewer`. **Orthogonal to D-60:** one Task never satisfies both Critical Reviewer and product `high-risk-adversarial:`.
 
 **Freeze check (D-16):** before approving any new gate, role, workflow, or abstraction, verify the proposal against `PROJECT_STATUS/HARNESS_V1_FREEZE.md` reopening criteria and apply the D-14 evidence-pairing and D-15 deletion/80-20 tests.
 
 ## Work Verifier auto-invoke (Fable 5 — tier 3 only, Dan 2026-07-08)
 
-Dispatch exactly ONE read-only Task (`model: "claude-fable-5-thinking-high"`) ONLY when: (1) a phase of a Fable-authored product/architecture spec with semantic drift tripwires completes — before phase N+1 (spec's own gate note, e.g. `docs/location-first-transition-spec.md`, is authoritative); (2) the Ship Verifier escalates ambiguity/architecture concerns; (3) Dan says "fable verify" / "fable check". NOT per-ship (Ship Verifier owns that), NOT for mechanical checklist phases, away batches, routine T2+, or red-gate diagnosis (Sonnet 2-fail owns that). Fix loop: § Fix-closure rule (1 cycle, then Dan). Spec-phase completion reports MUST include a `work-verifier:` line — Task id, or `NOT RUN — phase N+1 blocked until it runs`. Full spec: `MODEL_DOSSIER.md` tag `work-verifier`.
+Dispatch exactly ONE read-only Task (`model: "claude-fable-5-thinking-high"`) ONLY when: (1) a phase of a Fable-authored product/architecture spec with semantic drift tripwires completes — before phase N+1 (spec's own gate note, e.g. `docs/location-first-transition-spec.md`, is authoritative); (2) Grok accuracy review escalates ambiguity/architecture concerns; (3) Dan says "fable verify" / "fable check". NOT per-ship (Ship Verifier is RETIRED), NOT for mechanical checklist phases, away batches, routine T2+, or actionable repair failures — those use **D-96** coding ladder (`lean-agent-process.mdc`), not Work Verifier. Fix loop: § Fix-closure rule (1 cycle, then Dan). Spec-phase completion reports MUST include a `work-verifier:` line — Task id, or `NOT RUN — phase N+1 blocked until it runs`. Full spec: `MODEL_DOSSIER.md` tag `work-verifier`.
 
-**Verify-only (Dan 2026-07-09):** Fable never edits files, commits, or runs the ship loop — same standing as Sonnet diagnose-only. **Composer** is default implementer; **Sol** is visual planner/verifier (D-93; parent Sol Medium may implement inline) (**D-50:** Grok implements stuck scope after Agree); Fable verifies implementer work. When Fable finds issues: Composer fixes (visual-judgment after Sol instruct); Fable re-verifies per § Fix-closure.
+**Verify-only (Dan 2026-07-09):** Fable never edits files, commits, or runs the ship loop. **Composer 2.5 Standard** default implementer; **Sol** visual authority (D-93). Stuck repairs → **D-96** ladder (not D-50). Fable verifies implementer work per § Fix-closure.

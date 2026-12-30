@@ -1,12 +1,12 @@
 {
   "backend-write-critical": {
-    "autoTrial": true,
+    "autoTrial": false,
     "candidateQueue": ["composer-2.5-fast", "gpt-5.5-medium", "sonnet-4-6"],
     "currentCandidateIndex": 0,
     "trialModel": "composer-2.5-fast",
     "lockedModel": "claude-4.6-opus-high-thinking",
     "promotedModel": null,
-    "trialStatus": "trial",
+    "trialStatus": "retired",
     "consecutiveCleanPasses": 3,
     "requiredConsecutivePasses": 5,
     "trialsThisCandidate": 3,

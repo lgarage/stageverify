@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Parallel Agent Strategy (stageverify)
 
-Orchestrator follows **D-92** (`model-gates.mdc` § Default model routing): Grok 4.6 preferred parent; Composer 2.5 Fast default implementer. Parallel cheap subagents are the **default** for independent read-only work. Dan does **not** need to ask for parallel execution when this file's triggers apply.
+Orchestrator follows **D-96** (`lean-agent-process.mdc`): Grok **4.7 High** (`grok-4.7-high`, fast OFF) parent; Composer **2.5 Standard** (`composer-2.5`, fast OFF) implementer. Parallel read-only scouts are the **default** when triggers apply. Dan does **not** need to ask for parallel scouts.
 
 **Authority:** This file governs fan-out vs serialize. `composer-orchestrator.mdc` governs build/Playwright/ship. `model-gates.mdc` governs tier/model pick. On conflict about *whether* to parallelize, this file wins. On conflict about *commit/deploy*, ship-loop wins.
 
@@ -14,11 +14,11 @@ Orchestrator follows **D-92** (`model-gates.mdc` § Default model routing): Grok
 
 | Role | Actor | May write repo files? |
 |------|-------|----------------------|
-| Coordinator | Orchestrator (Grok 4.6 preferred; Composer when parent is Composer) | Yes — synthesizes scouts; merges domains; **one ship loop** |
+| Coordinator | Orchestrator (Grok 4.7 High preferred; Composer when parent is Composer) | Yes — synthesizes scouts; merges domains; **one ship loop** |
 | Scout | `explore` or cheap `generalPurpose` Task subagent | **No** — `readonly: true` for explore; scouts return summaries only |
 | Security scanner | `explore` / `gemini-3-flash` | No — risk list only |
-| Security verifier | Sonnet 5 Task subagent | No — verdict only; never commits |
-| Planning verifier | Grok 4.5 Fast Task subagent | No — verdict only; never commits |
+| Security verifier | Grok 4.7 High HIGH review; CI Sonnet backup only on `requiresSonnetBackup()` | No — verdict only; never commits |
+| Planning verifier | Grok 4.7 High, Fast OFF (`grok-4.7-high`) | No — verdict only; never commits |
 | Domain executor | Composer inline **or** up to 4 Task subagents | Yes — **non-overlapping paths only**; one ownership domain each |
 | Shell worker | `shell` subagent | git/build/deploy only — never feature code |
 
@@ -163,7 +163,7 @@ Each domain executor prompt must include:
 - **Allowed paths:** explicit list
 - **Forbidden paths:** all other touched paths + coordinator-only shared files above
 - **Scope:** copy Dan's item scope verbatim — no widening (`composer-orchestrator.mdc` multitask rule)
-- **Agree (D-48):** when D-36 Solution Verifier applies to this slice, require in-session `solution-verifier:` PASS (or documented N/A reason) **before any repo write**; if Agree is not satisfied, **STOP — no edits** (return diff summary only if already agreed elsewhere; never write first and defer Agree to parent)
+- **Solution Verifier / D-48 Agree — RETIRED (D-94).** Do not block writes on `solution-verifier:`.
 - **97 rule:** ≥97% before edits; child PASS ≠ parent conf/DONE (`confidence-gate.mdc`)
 - **Return only:** diff summary — coordinator owns merge, build, verify, commit, push, deploy
 
@@ -197,18 +197,17 @@ Domain executors are **coordinator-delegated slices** of one task. Multitask "co
 - Inconsistent repo state
 - Playwright on same dev server port
 - `backend-write-critical` **implementation**
-- **Grok (or any non-Composer/non-Sol parent) implementing product code** via inline edits or `resume: "self"` — dispatch `composer-2.5-fast` for simple UI / non-UI; for visual-judgment UI Task Sol (`gpt-5.6-sol-high`) to inspect+instruct, then Composer implements (D-93), except parent Sol Medium inline / D-50 stuck-task scope after **stuck-task Agree** / **D-92 Composer-repair takeover** (D-43 / D-37 / D-63 / D-65)
+- **Grok (or any non-Composer/non-Sol parent) implementing product code** via inline edits or `resume: "self"` — dispatch **`composer-2.5`** (Standard, fast OFF) for simple UI / non-UI; visual-judgment UI → Task Sol (`gpt-5.6-sol-high`) then Composer (D-93), except **D-96** ladder step 3+ when Grok 4.7, step 6 Sonnet, or step 7 Opus is assigned to write that scope (`lean-agent-process.mdc`)
 
-## Sonnet 5 — rare escalation only
+## Sonnet — CI backup vs D-96 ladder
 
-Use Sonnet Task subagent **only** when:
-- `backend-write-critical` security **verifier** (step 2) before push
-- Architecture unclear after synthesis + one Composer pass
-- **Second failed fix on the same task** — see `model-gates.mdc` § 2-fail + **3rd fail → D-50** (same fingerprint → Grok stall-advisor first; 3rd consecutive fail → stuck-task Agree + Grok implement)
-- DB/schema design with competing approaches
-- **confStart < 70** or Dan says "still broken" without new hypothesis (after 1st-fail self-trace prep)
+Use Sonnet **only** when:
+- **CI backup:** `requiresSonnetBackup()` paths — evidence slug **`claude-sonnet-5-thinking-high`** (distinct from ladder Sonnet)
+- **D-96 ladder step 4:** latest catalog Sonnet, Fast OFF — reviews, then verifies Grok 4.7’s repair.
+- **D-96 ladder step 6:** latest catalog Sonnet repairs if Grok’s Opus-stage repair fails; Opus reviews that repair.
+- Dan asks
 
-**Do not** dispatch Sonnet for routine T0/T1/T2 implementation before 1st fail + retry, or for parallel scouts. **Do not** let Sonnet implement on diagnosis escalations — Composer owns code + verify + ship.
+**Do not** dispatch Sonnet for routine T0/T1/T2 implementation, parallel scouts, or as a substitute for the D-96 ladder. Repair failures follow `lean-agent-process.mdc` § Escalation policy. Previous escalation policies are archived and ignored.
 
 ## Task tool conventions
 

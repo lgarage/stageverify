@@ -1,7 +1,7 @@
 {
   "version": 4,
   "decision": "D-63",
-  "amendedBy": "D-65, D-93",
+  "amendedBy": "D-65, D-93, D-96",
   "updated": "2026-08-29",
   "canonicalMediumSlug": "gpt-5.6-sol-medium",
   "canonicalMediumDisplay": "GPT-5.6 Sol Medium",
@@ -10,8 +10,8 @@
     "Cursor staff forum: usage/billing records Task subagent traffic as gpt-5.6-sol-medium (2026-07)",
     "External live Cursor model catalogs map GPT-5.6 Sol → gpt-5.6-sol-medium"
   ],
-  "simpleUiImplementer": "composer-2.5-fast",
-  "visualJudgmentImplementer": "composer-2.5-fast",
+  "simpleUiImplementer": "composer-2.5",
+  "visualJudgmentImplementer": "composer-2.5",
   "visualJudgmentAuthority": "gpt-5.6-sol-high",
   "simpleUiClass": [
     "wording-only",
@@ -45,16 +45,16 @@
   "automatedTaskPrimary": "gpt-5.6-sol-high",
   "automatedTaskPrimaryDisplay": "GPT-5.6 Sol High",
   "primaryNote": "D-93: Sol is visual authority (inspect/instruct/verify); Composer implements after Sol packet. D-65: Sol only for visual-judgment UI (theme/contrast/a11y/complex layout/redesign). Simple UI → Composer. When Sol Task dispatch is required, use gpt-5.6-sol-high directly (Task rejects Medium — do not frame as a Medium attempt). Parent already Sol Medium may implement visual-judgment UI inline as Medium.",
-  "verifier": "cursor-grok-4.5-high-fast",
-  "verifierDisplay": "Cursor Grok 4.5 High Fast",
-  "fallbacks": ["gpt-5.6-sol-high", "gpt-5.6-sol-high-fast", "gpt-5.6-sol-xhigh", "gpt-5.6-sol-xhigh-fast"],
+  "verifier": "grok-4.7-high",
+  "verifierDisplay": "Grok 4.7 High, Fast OFF",
+  "fallbacks": ["gpt-5.6-sol-high", "gpt-5.6-sol-xhigh"],
   "uiArchetypes": ["ui-component", "css-restyle"],
   "uiTaskClass": ["ui-component", "css-restyle", "theme dark/light", "responsive UI", "accessibility/readability", "visual hierarchy/spacing/typography/color", "presentation-only visible src/ UI"],
   "nonUiRemainsComposer": ["docs-update", "scout/inventory", "type-refactor", "service-logic", "non-UI multi-file-feature", "backend-write-critical"],
-  "sonnetGatesUnchanged": ["D-38", "D-60"],
+  "sonnetGatesUnchanged": ["D-38", "D-94"],
   "evidenceLines": ["ui-implementer:", "ui-readability:", "ui-playwright-verifier:"],
   "simpleUiEvidence": {
-    "ui-implementer": "composer-2.5-fast (simple-ui — D-65)",
+    "ui-implementer": "composer-2.5 (simple-ui — D-65)",
     "ui-readability": "N/A (simple-ui — mechanical D-42)",
     "ui-playwright-verifier": "N/A when worker verify:* PASS + sufficient evidence (judgment-from-log optional)"
   },

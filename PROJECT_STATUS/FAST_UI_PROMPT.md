@@ -3,7 +3,7 @@
 Use for **routine frontend/UI-only** changes (layout, copy, colors, spacing). Paste into **Agent mode** (not Multitask).
 
 **D-65 routing:**
-- **Simple UI** (wording, labels, column swaps, obvious CSS, straightforward visibility) → **Composer 2.5 Fast** + mechanical `verify:*` / D-42 / D-51. No Sol. No multi-Grok stack.
+- **Simple UI** (wording, labels, column swaps, obvious CSS, straightforward visibility) → **Composer 2.5 Standard** (`composer-2.5`, Fast OFF) + mechanical `verify:*` / D-42 / D-51. No Sol. No multi-Grok stack.
 - **Visual-judgment UI** (theme, contrast, dark/light, a11y, complex layout, redesign) → **Sol** via Task `gpt-5.6-sol-high` **directly** inspect/instruct/verify (do not attempt Medium as Task; Composer implements after Sol packet — D-93) + readability DoD; ≤1 Grok UI judgment lane if warranted.
 
 Backend deploy policy — see `.cursor/rules/ship-loop.mdc`; do not auto-deploy Firebase without Dan approval.
@@ -42,8 +42,8 @@ Instructions:
 - Preserve existing behavior.
 - Capture D-51 before/after for visible UI.
 - Run the affected route `verify:*` with contrast asserts.
-- Do **not** stack Solution + Build Checker + UI Playwright + Ship unless risk justifies (D-65).
-- Tiny-fast-safe → `ship-verifier: N/A (tiny-fast-safe — D-65)` after mechanical deploy checks.
+- Do **not** stack retired Solution, Build, or Ship verifiers. UI Playwright only when D-65 warrants it.
+- Tiny-fast-safe → mechanical deploy checks only; Ship Verifier is retired.
 
 Done when:
 - Change matches the request
