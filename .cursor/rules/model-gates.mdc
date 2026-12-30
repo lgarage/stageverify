@@ -12,11 +12,12 @@ alwaysApply: false
 
 ### Roles (D-96 — Fast OFF on every named model; Grok High Fast never used)
 
-- **Orchestrator + mandatory accuracy reviewer:** **Grok 4.7** — `grok-4.7-high` (reasoning HIGH, fast OFF, context 256k). Scopes, classifies (`npm run gate:tier`), delegates implementation, verifies outputs, records `ladder-step:`.
-- **Default implementer:** **Composer 2.5 Standard** — `composer-2.5` (fast OFF). **Never** `composer-2.5-fast`. Composer parent may implement inline; Grok parent MUST Task `composer-2.5` for routine product/harness code unless D-96 ladder step 3+ assigns Grok 4.7, step 6 Sonnet, or step 7 Opus to write.
+- **Always latest catalog models:** Grok, Composer, Sonnet, and Opus. Resolve slugs at dispatch and record them.
+- **Orchestrator + mandatory accuracy reviewer:** **latest Grok High** — current example `grok-4.7-high` (reasoning HIGH, fast OFF, context 256k). Scopes, classifies (`npm run gate:tier`), delegates implementation, verifies outputs, records `ladder-step:`.
+- **Default implementer:** **latest Composer Standard** — current example `composer-2.5` (fast OFF). **Never** Composer Fast. Composer parent may implement inline; Grok parent MUST Task latest Composer Standard for routine product/harness code unless D-96 ladder step 3+ assigns latest Grok, step 6 latest Sonnet, or step 7 latest Opus to write.
 - **Visual authority:** `gpt-5.6-sol-high` inspect/instruct/verify; Composer implements pixels (D-93). Unchanged.
-- **Coding ladder escalation:** latest Sonnet **`claude-sonnet-5-6`** (steps 4 and 6); latest Opus **`claude-opus-5-6`** (steps 5–8). Step 4: Sonnet reviews/verifies Grok repair. Step 5: Opus reviews/verifies Grok repair. Step 6: Sonnet repairs; Opus reviews. Step 7: Opus repairs once. Step 8: Opus reports to Dan. Standard/non-max context; record exact catalog slug if different.
-- **HIGH / security review (distinct from ladder):** separate Grok 4.7 run `grok-4.7-high` with own `security-gate-id:`; CI Sonnet backup **`claude-sonnet-5-thinking-high`** on `requiresSonnetBackup()` paths only. Opus is not a HIGH gate substitute.
+- **Coding ladder escalation:** latest Sonnet (steps 4 and 6); latest Opus (steps 5–8). Step 4: Sonnet reviews/verifies Grok repair. Step 5: Opus reviews/verifies Grok repair. Step 6: Sonnet repairs; Opus reviews. Step 7: Opus repairs once. Step 8: Opus reports to Dan. Standard/non-max context; record exact catalog slug.
+- **HIGH / security review (distinct from ladder):** separate latest-Grok run with own `security-gate-id:` (today’s allowlisted slug `grok-4.7-high`); CI Sonnet backup **`claude-sonnet-5-thinking-high`** on `requiresSonnetBackup()` paths only. Opus is not a HIGH gate substitute.
 
 **RETIRED for current routing:** Grok 4.6/4.5 Fast orchestrator/implementer slugs; D-92 Composer-repair takeover loop; D-50 implementer carve-out.
 

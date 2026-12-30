@@ -24,6 +24,7 @@ Historical decision text remains in `PROJECT_STATUS/DECISIONS.md` and `PROJECT_S
 
 ## What D-96 kept from those policies
 
+- Always latest catalog Grok, Composer, Sonnet, and Opus
 - Fast OFF; Grok High Fast never used
 - BLOCKED for missing env/credentials
 - Writer cannot be the sole verifier

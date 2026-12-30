@@ -8,9 +8,9 @@
 ## Standing policy
 - **MVP done** — Dan approves every merge/deploy; no auto-merge/deploy.
 - **Risk tier:** `npm run gate:tier` before coding (path rules in `gate-check.mjs`); Composer never self-labels tier.
-- **HIGH:** rules/auth/billing/`functions/` (not `lib/`)/CI gate; ambiguous → HIGH. Reviewer **`grok-4.7-high`**; `cursor-grok-4.6-high` PR **#258**/**#259** only. Evidence **`model:`** = gate slug (**`model-self-report:`** optional).
+- **HIGH:** rules/auth/billing/`functions/` (not `lib/`)/CI gate; ambiguous → HIGH. Reviewer = latest allowlisted Grok (today **`grok-4.7-high`**); `cursor-grok-4.6-high` PR **#258**/**#259** only. Evidence **`model:`** = gate slug (**`model-self-report:`** optional).
 - **256k:** standard window; `context-used:` from Agents context ring or `n/a`.
-- **Escalation (D-96, follow from now on):** only live ladder. Previous escalation policies archived/ignored. Grok `grok-4.7-high` + Composer `composer-2.5` Fast OFF. **Grok High Fast never used.** Steps 1–8; Opus reports to Dan. CI Sonnet backup only on `requiresSonnetBackup()`.
+- **Escalation (D-96, follow from now on):** only live ladder. Previous escalation policies archived/ignored. Always latest Grok, Composer, Sonnet, and Opus. Fast OFF. **Grok High Fast never used.** Steps 1–8; Opus reports to Dan. CI Sonnet backup only on `requiresSonnetBackup()`.
 - **Review evidence:** plain `label: value` in `## Review evidence` (no backticks on labels).
 - **Gate/process merges:** merge/close/batch open PRs (**#258**/**#259**) before gate changes.
 - **CI watch:** builders stop at PR handoff; orchestrator or Spot watches CI.

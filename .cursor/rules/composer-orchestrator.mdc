@@ -8,7 +8,7 @@ alwaysApply: false
 
 # Session orchestrator guide (stageverify)
 
-This file is the **session protocol** (verify, ship, completion) — not a claim that Composer is always the parent. Follow **D-96** (`lean-agent-process.mdc` § Model routing + § Escalation policy): **Grok 4.7 High** orchestrates; **Composer 2.5 Standard** (`composer-2.5`, fast OFF) implements first. Composer parent may implement inline; Grok parent delegates implementation to Composer unless **D-96** ladder step **3+** assigns Grok 4.7, step **6** Sonnet, or step **7** Opus to write code.
+This file is the **session protocol** (verify, ship, completion) — not a claim that Composer is always the parent. Follow **D-96** (`lean-agent-process.mdc` § Model routing + § Escalation policy): always latest Grok, Composer, Sonnet, and Opus. **Latest Grok High** orchestrates; **latest Composer Standard** (fast OFF) implements first. Composer parent may implement inline; Grok parent delegates implementation to Composer unless **D-96** ladder step **3+** assigns latest Grok, step **6** latest Sonnet, or step **7** latest Opus to write code.
 
 ## Parallel execution (default when safe)
 Follow `.cursor/rules/parallel-agent-strategy.mdc` (**building ≠ max parallel** — scouts parallel by default; implementers serial unless disjoint domains within one item). Fan out read-only scouts automatically; synthesize; then implement as **one** executor, **or** parallel **non-overlapping** domain executors when file-ownership batches apply — coordinator merges and ships once.
