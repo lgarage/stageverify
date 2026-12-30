@@ -1,5 +1,4 @@
-const VALIDATE_PICKUP_TOKEN_URL =
-  "https://us-central1-stageverify-db.cloudfunctions.net/validatePickupToken";
+import { getHttpCallableUrl } from "./stageverifyIsolatedTest";
 
 const VALIDATE_TIMEOUT_MS = 15_000;
 
@@ -22,7 +21,7 @@ export async function validatePickupTokenClient(token: string): Promise<{
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), VALIDATE_TIMEOUT_MS);
   try {
-    const response = await fetch(VALIDATE_PICKUP_TOKEN_URL, {
+    const response = await fetch(getHttpCallableUrl("validatePickupToken"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ data: { token } }),
