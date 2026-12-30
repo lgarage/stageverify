@@ -1,5 +1,4 @@
-const VALIDATE_VENDOR_SESSION_URL =
-  "https://us-central1-stageverify-db.cloudfunctions.net/validateVendorSession";
+import { getHttpCallableUrl } from "./stageverifyIsolatedTest";
 
 const VALIDATE_TIMEOUT_MS = 15_000;
 
@@ -15,7 +14,7 @@ export async function validateVendorSessionClient(input: {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), VALIDATE_TIMEOUT_MS);
   try {
-    const response = await fetch(VALIDATE_VENDOR_SESSION_URL, {
+    const response = await fetch(getHttpCallableUrl("validateVendorSession"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ data: input }),

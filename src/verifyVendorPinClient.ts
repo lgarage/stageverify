@@ -3,8 +3,7 @@ import type {
   VerifyVendorPinResult,
 } from "./dispatcher/models";
 
-const VERIFY_VENDOR_PIN_URL =
-  "https://us-central1-stageverify-db.cloudfunctions.net/verifyVendorPin";
+import { getHttpCallableUrl } from "./stageverifyIsolatedTest";
 
 const VERIFY_TIMEOUT_MS = 20_000;
 
@@ -19,7 +18,7 @@ async function verifyVendorPinFetch(
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), VERIFY_TIMEOUT_MS);
   try {
-    const response = await fetch(VERIFY_VENDOR_PIN_URL, {
+    const response = await fetch(getHttpCallableUrl("verifyVendorPin"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ data: input }),
