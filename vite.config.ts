@@ -46,10 +46,32 @@ function loadIsolatedDevHttps():
   };
 }
 
+function resolveIsolatedDevBindHost(): string | boolean {
+  const explicit = (process.env.STAGEVERIFY_ISOLATED_DEV_BIND_HOST ?? "").trim();
+  if (explicit) {
+    if (explicit === "0.0.0.0" || explicit === "::") {
+      throw new Error(
+        "STAGEVERIFY_ISOLATED_DEV_BIND_HOST must be a specific private LAN IPv4 or 127.0.0.1 — not a wildcard.",
+      );
+    }
+    return explicit;
+  }
+  if (process.env.STAGEVERIFY_ISOLATED_DEV_HTTPS === "1") {
+    const lan = (process.env.VITE_STAGEVERIFY_EMULATOR_HOST ?? "").trim();
+    if (lan && lan !== "127.0.0.1" && lan !== "localhost") {
+      return lan;
+    }
+  }
+  return "127.0.0.1";
+}
+
 export default defineConfig(({ mode }) => {
   const isolatedTest = mode === "isolated-test";
   const isolatedHttps = isolatedTest ? loadIsolatedDevHttps() : undefined;
-  const isolatedHost = { host: true as const, ...(isolatedHttps ? { https: isolatedHttps } : {}) };
+  const bindHost = isolatedTest ? resolveIsolatedDevBindHost() : undefined;
+  const isolatedHost = isolatedTest
+    ? { host: bindHost, ...(isolatedHttps ? { https: isolatedHttps } : {}) }
+    : undefined;
 
   return {
     plugins: [

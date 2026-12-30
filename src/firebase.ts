@@ -1,10 +1,10 @@
 import { initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
-import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
+import { getFunctions } from "firebase/functions";
+import { connectIsolatedFunctionsEmulator } from "./isolatedEmulatorConnect";
 import {
   assertIsolatedTestBoot,
-  EMULATOR_PORTS,
-  formatEmulatorHostForHttpUrl,
+  getAuthEmulatorUrlForEnv,
   getEmulatorHost,
   isolatedTestFirebaseConfig,
   isIsolatedTestMode,
@@ -40,9 +40,8 @@ export const functions = getFunctions(app, "us-central1");
 
 if (isIsolatedTestMode()) {
   const host = getEmulatorHost();
-  const httpHost = formatEmulatorHostForHttpUrl(host);
-  connectAuthEmulator(auth, `http://${httpHost}:${EMULATOR_PORTS.auth}`, {
+  connectAuthEmulator(auth, getAuthEmulatorUrlForEnv(import.meta.env), {
     disableWarnings: true,
   });
-  connectFunctionsEmulator(functions, host, EMULATOR_PORTS.functions);
+  connectIsolatedFunctionsEmulator(functions, host);
 }

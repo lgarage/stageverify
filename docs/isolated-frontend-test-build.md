@@ -6,12 +6,23 @@ Use this mode when Dan needs a **safe** StageVerify UI build that never talks to
 
 - Uses fictitious project id `demo-stageverify-isolated` (not `stageverify-db`).
 - Connects **Auth**, **Firestore**, and **Cloud Functions** SDK clients to local emulators before any use.
-- Routes **raw `fetch` callables** (vendor PIN, pickup token, phase-2 HTTP clients) to the Functions emulator HTTP surface.
+- Routes **raw `fetch` callables** (vendor PIN, pickup token, phase-2 HTTP clients) to the Functions emulator HTTP surface (`http` on PC loopback, `https` on LAN when configured).
 - **Disables** automatic `seedFirestore()` in dev.
 - **Strips** `index.html` production CF warmup pings (those hit live `cloudfunctions.net`).
-- **Refuses to boot** if isolated mode is on but `VITE_STAGEVERIFY_EMULATOR_HOST` is missing, malformed, a public internet host, or a live Firebase hostname. Allowed values: `localhost`, loopback (`127.x`), or private/LAN IPv4 (`10.x`, `172.16–31.x`, `192.168.x`, link-local `169.254.x`).
-- **Demo scan QRs** (`#/demo/vendor-scan`, `#/demo/pickup-scan`) encode the **current app origin** in isolated mode — never production gh-pages.
+- **Refuses to boot** if isolated mode is on but `VITE_STAGEVERIFY_EMULATOR_HOST` is missing, malformed, a public internet host, or a live Firebase hostname.
+- **LAN iPhone path:** refuses boot unless `VITE_STAGEVERIFY_EMULATOR_HTTPS=1` and you use the TLS proxy below (no plain HTTP to emulators from an `https://` app).
+- **Demo scan QRs** (`#/demo/vendor-scan`, `#/demo/pickup-scan`) use the **real URL builders** and encode the **current app origin** in isolated mode — never production gh-pages unless `forPrint` in non-isolated builds.
 - Shows a **top banner** on phone when the page is not a [secure context](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) (plain HTTP on a LAN IP). PIN / `crypto.subtle` flows need HTTPS on the phone.
+
+## Security model (PC + iPhone)
+
+| Surface | Bind address | Notes |
+|--------|---------------|--------|
+| Firebase emulators | `127.0.0.1` only (`firebase.json`) | **No** `emulators:start --host` (Firebase CLI v16 does not support it). |
+| TLS emulator proxy | Your **private LAN IPv4 only** (`STAGEVERIFY_ISOLATED_LAN_BIND`) | Terminates HTTPS → forwards to loopback emulators. **Never** `0.0.0.0`. |
+| Vite isolated dev | `127.0.0.1` or same LAN IP (`STAGEVERIFY_ISOLATED_DEV_BIND_HOST`) | HTTPS optional on PC; required on phone. |
+
+No public tunnels, no exposing emulator ports on all interfaces.
 
 ## Prerequisites (PC)
 
@@ -23,54 +34,39 @@ Use this mode when Dan needs a **safe** StageVerify UI build that never talks to
    export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
    ```
 
-   Without Java 25, `npm run emulators:isolated-test` exits with  
-   `firebase-tools no longer supports Java version before 25`.
-3. Build functions for the emulator: `npm run build:functions`.
-4. Start emulators (separate terminal; **do not** use `npm run dev` for ordinary dev in this workflow):
+3. Build functions: `npm run build:functions`.
+4. Start emulators (loopback only):
 
    ```bash
    npm run emulators:isolated-test
    ```
 
-   This uses project id `demo-stageverify-isolated`, listens on **`0.0.0.0`** so a phone on the same Wi‑Fi can reach Auth `9099`, Firestore `8080`, and Functions `5001` via your PC LAN IP (not the public internet — keep the PC firewall scoped to private networks).
+5. Seed emulator data with existing **script** tests/fixtures as needed. **Do not** run `seedFirestore` or live `cleanup:demo-data` against production.
 
-5. Seed emulator data with existing **script** tests/fixtures as needed (e.g. `npm run test:pickup-authority` seeds via emulators). **Do not** run `seedFirestore` or live `cleanup:demo-data` against production.
+**Cursor Cloud Agent:** same commands from the repo root. There is **no** shareable LAN URL for physical iPhone smoke from the VM — use PC Wi‑Fi steps below. On-VM browser smoke uses `http://127.0.0.1:5173/stageverify/` only.
 
-**Cursor Cloud Agent:** same commands from the repo root; install global `firebase-tools` if missing. There is **no** shareable LAN URL for iPhone smoke from the VM — use the PC Wi‑Fi steps below. On-VM browser smoke uses `http://127.0.0.1:5173/stageverify/` only.
-
-## Run on the development PC
+## Run on the development PC (loopback)
 
 ```bash
 npm run dev:isolated-test
 ```
 
-Open:
-
-`http://127.0.0.1:5173/stageverify/`
-
-Hash routes work as usual, e.g. `http://127.0.0.1:5173/stageverify/#/receive`.
+Open `http://127.0.0.1:5173/stageverify/` (default `.env.isolated-test` uses `VITE_STAGEVERIFY_EMULATOR_HOST=127.0.0.1`).
 
 Isolated builds write to `dist-isolated/` (production `npm run build` still uses `dist/`).
 
-### Static preview build (optional)
+## iPhone on the same Wi‑Fi (HTTPS + TLS proxy)
 
-```bash
-npm run build:isolated-test
-npm run preview:isolated-test
-```
+Safari on a phone treats `http://192.168.x.x` as **not** a secure context, and an `https://` app cannot call **http** emulators (mixed active content). The supported path:
 
-Then open `http://127.0.0.1:4173/stageverify/` (default Vite preview port).
+1. Emulators on **loopback** (`npm run emulators:isolated-test`).
+2. **TLS proxy** on your LAN IP only (terminates HTTPS, forwards to `127.0.0.1`).
+3. **Vite** serves the app over HTTPS on that same LAN IP.
+4. Client env: LAN host + `VITE_STAGEVERIFY_EMULATOR_HTTPS=1`.
 
-## iPhone on the same Wi‑Fi (secure context + reachable emulators)
+**Cloud Agent / CI has not verified a physical iPhone** — setup documentation only.
 
-The phone cannot use `127.0.0.1` on the PC. You need **both**:
-
-1. **LAN-reachable emulators** — `npm run emulators:isolated-test` binds `0.0.0.0` (see above). Set `VITE_STAGEVERIFY_EMULATOR_HOST` to your PC’s **LAN IP** (not `127.0.0.1`) so the phone’s browser talks to emulators on the PC.
-2. **HTTPS for the Vite app** — Safari on a phone treats `http://192.168.x.x` as **not** a secure context. Vendor PIN hashing and other crypto will fail on plain HTTP. Use HTTPS below.
-
-### One-time: local TLS cert (PC)
-
-Example with [mkcert](https://github.com/FiloSottile/mkcert) (install on the PC):
+### One-time: mkcert (PC)
 
 ```bash
 mkcert -install
@@ -79,40 +75,57 @@ mkcert -key-file .certs-isolated-dev/key.pem -cert-file .certs-isolated-dev/cert
   localhost 127.0.0.1 ::1 YOUR_LAN_IP
 ```
 
-Replace `YOUR_LAN_IP` with the address from `ipconfig` / `hostname -I` (e.g. `192.168.1.50`). The `.certs-isolated-dev/` folder is gitignored.
+Replace `YOUR_LAN_IP` (e.g. `192.168.1.50`). `.certs-isolated-dev/` is gitignored.
 
-**Trust on iPhone:** AirDrop or email `rootCA.pem` from mkcert’s CAROOT (`mkcert -CAROOT`) → install the profile → Settings → General → About → Certificate Trust Settings → enable full trust for that root. Until the cert is trusted, Safari may block the dev server.
+**Trust on iPhone:** AirDrop or email only `rootCA.pem` from `mkcert -CAROOT` → install profile → Settings → General → About → **Certificate Trust Settings** → enable full trust. **Never** share `rootCA-key.pem`.
 
-### Start isolated dev for phone testing
+**Remove trust after testing:** Settings → General → VPN & Device Management → remove the mkcert profile → Certificate Trust Settings → disable trust for that root.
 
-1. Find the PC LAN IP (e.g. `192.168.1.50`).
-2. Export env and enable HTTPS **before** starting Vite:
+### Start phone workflow (three terminals)
 
-   ```bash
-   export VITE_STAGEVERIFY_EMULATOR_HOST=192.168.1.50
-   export STAGEVERIFY_ISOLATED_DEV_HTTPS=1
-   npm run dev:isolated-test
-   ```
+Assume PC LAN IP `192.168.1.50`.
 
-   `dev:isolated-test` enables `server.host: true` so Vite listens on all interfaces. With `STAGEVERIFY_ISOLATED_DEV_HTTPS=1`, Vite serves **HTTPS** using `.certs-isolated-dev/*.pem`.
+**Terminal A — emulators (loopback):**
 
-3. On iPhone Safari, open (use **https**, not http):
+```bash
+npm run emulators:isolated-test
+```
 
-   `https://192.168.1.50:5173/stageverify/`
+**Terminal B — TLS proxy (LAN IP only):**
 
-4. Ensure the PC firewall allows inbound **5173** (Vite) and **5001 / 8080 / 9099** (emulators) from the **private** LAN only.
+```bash
+export STAGEVERIFY_ISOLATED_LAN_BIND=192.168.1.50
+npm run proxy:isolated-emulators
+```
 
-5. If you must use plain HTTP on a LAN IP, the app shows a banner that PIN/crypto will not work until HTTPS is configured.
+**Terminal C — Vite (HTTPS on LAN IP):**
 
-6. **Cloud Agent / CI has not verified a physical device** — this is setup documentation only.
+```bash
+export VITE_STAGEVERIFY_EMULATOR_HOST=192.168.1.50
+export VITE_STAGEVERIFY_EMULATOR_HTTPS=1
+export STAGEVERIFY_ISOLATED_DEV_HTTPS=1
+export STAGEVERIFY_ISOLATED_DEV_BIND_HOST=192.168.1.50
+npm run dev:isolated-test
+```
+
+On iPhone Safari:
+
+`https://192.168.1.50:5173/stageverify/`
+
+Allow inbound **private LAN** only on the PC firewall for ports **5173**, **5001**, **8080**, **9099** (proxy + Vite).
+
+If HTTPS or the proxy is not running, the app **fails closed** at boot (LAN host without `VITE_STAGEVERIFY_EMULATOR_HTTPS=1`) or shows the insecure-origin banner on plain HTTP.
 
 ## Env reference
 
-| Variable | Required in isolated mode | Purpose |
-|----------|---------------------------|---------|
-| `VITE_STAGEVERIFY_ISOLATED_TEST` | `1` / `true` | Enables isolated mode (set in `.env.isolated-test`). |
-| `VITE_STAGEVERIFY_EMULATOR_HOST` | **Yes** | Hostname/IP for all emulators and HTTP callables (`127.0.0.1` on PC only; **LAN IP** when testing from a phone). |
-| `STAGEVERIFY_ISOLATED_DEV_HTTPS` | Phone HTTPS | Set to `1` with mkcert files in `.certs-isolated-dev/` to serve HTTPS in isolated dev/preview. |
+| Variable | When | Purpose |
+|----------|------|---------|
+| `VITE_STAGEVERIFY_ISOLATED_TEST` | Always in isolated mode | `1` in `.env.isolated-test` |
+| `VITE_STAGEVERIFY_EMULATOR_HOST` | Always in isolated mode | `127.0.0.1` on PC; **LAN IP** on phone |
+| `VITE_STAGEVERIFY_EMULATOR_HTTPS` | Phone / HTTPS proxy | `1` — SDK + raw callables use `https://` to emulator host |
+| `STAGEVERIFY_ISOLATED_LAN_BIND` | Proxy | Private LAN IPv4 for `proxy:isolated-emulators` only |
+| `STAGEVERIFY_ISOLATED_DEV_HTTPS` | Vite | `1` + mkcert files → HTTPS dev server |
+| `STAGEVERIFY_ISOLATED_DEV_BIND_HOST` | Vite | Bind dev server to LAN IP (not `0.0.0.0`) |
 
 ## Offline validation
 

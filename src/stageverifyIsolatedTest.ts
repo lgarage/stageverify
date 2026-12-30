@@ -19,6 +19,7 @@ export type EnvSliceForQr = {
   MODE?: string;
   VITE_STAGEVERIFY_ISOLATED_TEST?: string;
   VITE_STAGEVERIFY_EMULATOR_HOST?: string;
+  VITE_STAGEVERIFY_EMULATOR_HTTPS?: string;
   [key: string]: string | undefined;
 };
 
@@ -46,6 +47,15 @@ const ALLOWED_LOCAL_HOSTNAMES = new Set(["localhost"]);
 const MISSING_EMULATOR_HOST_MESSAGE =
   "Isolated test mode is on but VITE_STAGEVERIFY_EMULATOR_HOST is missing. " +
   "Set it to 127.0.0.1 on the dev PC or your PC LAN IP when testing from a phone on the same Wi‑Fi.";
+
+const LAN_REQUIRES_TLS_MESSAGE =
+  "Isolated test with a LAN emulator host requires VITE_STAGEVERIFY_EMULATOR_HTTPS=1, " +
+  "npm run emulators:isolated-test (loopback only), npm run proxy:isolated-emulators, " +
+  "and HTTPS Vite — see docs/isolated-frontend-test-build.md (iPhone on the same Wi‑Fi).";
+
+const ISOLATED_QR_MISSING_ORIGIN_MESSAGE =
+  "Isolated test mode cannot build QR URLs without the current app origin. " +
+  "Open the app in a browser (or pass an explicit origin in offline tests).";
 
 function isPrivateOrLoopbackIpv4(octets: number[]): boolean {
   if (octets.length !== 4) return false;
@@ -107,6 +117,27 @@ function isUniqueLocalIpv6(host: string): boolean {
   if (!/^[0-9a-f:]+$/.test(h)) return false;
   if (!(h.startsWith("fc") || h.startsWith("fd"))) return false;
   return true;
+}
+
+export function isIsolatedEmulatorHttpsFromEnv(env: EnvSlice = {}): boolean {
+  const flag = (env.VITE_STAGEVERIFY_EMULATOR_HTTPS ?? "").trim().toLowerCase();
+  return TRUTHY.has(flag);
+}
+
+export function isLoopbackEmulatorHost(host: string): boolean {
+  const socket = normalizeEmulatorHostForSocket(host);
+  const lower = socket.toLowerCase();
+  if (lower === "localhost" || lower === "::1") return true;
+  const ipv4 = parseIpv4(socket);
+  if (ipv4 && ipv4[0] === 127) return true;
+  return false;
+}
+
+export function getEmulatorHttpSchemeForEnv(env: EnvSlice): "http" | "https" {
+  if (isIsolatedTestModeFromEnv(env) && isIsolatedEmulatorHttpsFromEnv(env)) {
+    return "https";
+  }
+  return "http";
 }
 
 /** Validates emulator bind host (IP or allowed local hostname). Exported for offline tests. */
@@ -199,7 +230,39 @@ export function validateIsolatedTestBoot(env: EnvSlice): string | null {
     return MISSING_EMULATOR_HOST_MESSAGE;
   }
 
-  return validateEmulatorHost(host);
+  const hostReason = validateEmulatorHost(host);
+  if (hostReason) {
+    return hostReason;
+  }
+
+  if (!isLoopbackEmulatorHost(host) && !isIsolatedEmulatorHttpsFromEnv(env)) {
+    return LAN_REQUIRES_TLS_MESSAGE;
+  }
+
+  return null;
+}
+
+/** Fail closed when isolated QR helpers would fall back to production gh-pages. */
+export function isolatedQrBaseOrThrow(env: EnvSliceForQr, appOrigin?: string): string {
+  const fromWindow =
+    appOrigin ??
+    (typeof window !== "undefined" && window.location.origin
+      ? `${window.location.origin}${window.location.pathname}`.replace(/\/$/, "")
+      : undefined);
+  if (fromWindow) {
+    return fromWindow.replace(/\/$/, "");
+  }
+  if (isIsolatedTestModeFromEnv(env)) {
+    throw new Error(ISOLATED_QR_MISSING_ORIGIN_MESSAGE);
+  }
+  return "https://lgarage.github.io/stageverify";
+}
+
+export function getAuthEmulatorUrlForEnv(env: EnvSlice): string {
+  const socketHost = getEmulatorHostFromEnv(env);
+  const httpHost = formatEmulatorHostForHttpUrl(socketHost);
+  const scheme = getEmulatorHttpSchemeForEnv(env);
+  return `${scheme}://${httpHost}:${EMULATOR_PORTS.auth}`;
 }
 
 export function assertIsolatedTestBoot(): void {
@@ -245,7 +308,8 @@ export function getHttpCallableUrlForEnv(
   if (isIsolatedTestModeFromEnv(env)) {
     const socketHost = getEmulatorHostFromEnv(env);
     const httpHost = formatEmulatorHostForHttpUrl(socketHost);
-    return `http://${httpHost}:${EMULATOR_PORTS.functions}/${ISOLATED_TEST_PROJECT_ID}/${region}/${functionName}`;
+    const scheme = getEmulatorHttpSchemeForEnv(env);
+    return `${scheme}://${httpHost}:${EMULATOR_PORTS.functions}/${ISOLATED_TEST_PROJECT_ID}/${region}/${functionName}`;
   }
   return `https://${region}-${PRODUCTION_FIREBASE_PROJECT_ID}.cloudfunctions.net/${functionName}`;
 }

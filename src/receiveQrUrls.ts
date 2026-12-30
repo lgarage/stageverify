@@ -15,6 +15,7 @@ import {
 } from "./locationScanHistory";
 import { clearLeftoverReceiveHistoryFlag } from "./locationScanHistoryCollapse";
 import {
+  isolatedQrBaseOrThrow,
   isIsolatedTestModeFromEnv,
   type EnvSliceForQr,
 } from "./stageverifyIsolatedTest";
@@ -50,6 +51,9 @@ export function qrBaseUrlForEnv(
 ): string {
   if (options?.forPrint && !isIsolatedTestModeFromEnv(env)) {
     return PROD_APP_BASE;
+  }
+  if (isIsolatedTestModeFromEnv(env)) {
+    return isolatedQrBaseOrThrow(env, appOrigin);
   }
   const fromWindow = appOrigin ?? currentWindowAppBase();
   if (fromWindow) {
@@ -602,4 +606,56 @@ export function buildPickupPortalUrl(
   eslOptions?: EslQrOptions,
 ): string {
   return buildPickupPortalUrlAtBase(qrBaseUrl(eslOptions), jobId, deliveryId);
+}
+
+/** Offline/tests: same as buildEslTagQrUrl with explicit env + optional app origin. */
+export function buildEslTagQrUrlForEnv(
+  env: EnvSliceForQr,
+  input: {
+    zoneCode?: string | null;
+    occupancy?: ZoneEslOccupancy | null;
+    deliveryId?: string | null;
+    jobId?: string;
+    status?: DeliveryStatus;
+    options?: EslQrOptions;
+  },
+  appOrigin?: string,
+): string {
+  const zone = input.zoneCode?.trim();
+  const baseFor = (opts?: EslQrOptions) => qrBaseUrlForEnv(env, opts, appOrigin);
+  if (zone) {
+    const occupancy =
+      input.occupancy ??
+      (input.deliveryId && input.jobId && input.status
+        ? {
+            deliveryId: input.deliveryId,
+            orderNumber: "",
+            vendorName: "",
+            jobId: input.jobId,
+            status: input.status,
+          }
+        : null);
+    return buildZoneEslQrUrlAtBase(baseFor(input.options), zone, occupancy);
+  }
+  if (input.deliveryId) {
+    return joinBaseAndHash(
+      baseFor(input.options),
+      `#/receive?id=${encodeURIComponent(input.deliveryId)}`,
+    );
+  }
+  return joinBaseAndHash(baseFor(input.options), "#/receive");
+}
+
+export function buildPickupPortalUrlForEnv(
+  env: EnvSliceForQr,
+  jobId: string,
+  deliveryId?: string | null,
+  eslOptions?: EslQrOptions,
+  appOrigin?: string,
+): string {
+  return buildPickupPortalUrlAtBase(
+    qrBaseUrlForEnv(env, eslOptions, appOrigin),
+    jobId,
+    deliveryId,
+  );
 }

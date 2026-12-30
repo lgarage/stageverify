@@ -27,10 +27,18 @@ function testBootValidation() {
     validateIsolatedTestBoot({ ...ISOLATED_ENV, VITE_STAGEVERIFY_EMULATOR_HOST: undefined }),
     MISSING_HOST_MESSAGE,
   );
+  assert.match(
+    validateIsolatedTestBoot({
+      ...ISOLATED_ENV,
+      VITE_STAGEVERIFY_EMULATOR_HOST: "192.168.1.50",
+    }) ?? "",
+    /VITE_STAGEVERIFY_EMULATOR_HTTPS/i,
+  );
   assert.equal(
     validateIsolatedTestBoot({
       ...ISOLATED_ENV,
       VITE_STAGEVERIFY_EMULATOR_HOST: "192.168.1.50",
+      VITE_STAGEVERIFY_EMULATOR_HTTPS: "1",
     }),
     null,
   );
@@ -105,6 +113,19 @@ function testCallableRouting() {
   assert.equal(
     emuUrl,
     "http://127.0.0.1:5001/demo-stageverify-isolated/us-central1/resolveLocationScanPin",
+  );
+
+  const emuHttps = getHttpCallableUrlForEnv(
+    {
+      ...ISOLATED_ENV,
+      VITE_STAGEVERIFY_EMULATOR_HOST: "10.0.0.5",
+      VITE_STAGEVERIFY_EMULATOR_HTTPS: "1",
+    },
+    "verifyVendorPin",
+  );
+  assert.equal(
+    emuHttps,
+    "https://10.0.0.5:5001/demo-stageverify-isolated/us-central1/verifyVendorPin",
   );
   assert.ok(!emuUrl.includes("stageverify-db"));
 
