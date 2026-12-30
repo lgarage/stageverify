@@ -103,6 +103,18 @@ describe("ship-evidence-preflight (D-94)", () => {
     assert.match(r.stderr, /security-gate-id|model:/);
   });
 
+  it("FAIL high-risk when multiline HTML block starts with unclosed inline opener", () => {
+    const body = [
+      "`<!-- review-evidence -->",
+      "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "model: grok-4.7-high",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const r = run(body, "high-risk");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /model:/);
+  });
+
   it("FAIL high-risk when HTML review-evidence is only inside inline backticks", () => {
     const fakeBlock = [
       "<!-- review-evidence -->",

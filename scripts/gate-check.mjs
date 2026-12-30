@@ -291,9 +291,8 @@ export function stripInlineCodeSpans(text) {
       j += 1;
     }
     if (closedAt === -1) {
-      // Fail-closed: unclosed opener drops through EOL so inner labels cannot satisfy the gate.
-      const lineEnd = text.indexOf("\n", i);
-      i = lineEnd === -1 ? text.length : lineEnd;
+      // Fail-closed: unclosed opener drops the remainder so later lines cannot satisfy the gate.
+      i = text.length;
       continue;
     }
     i = closedAt;
@@ -303,7 +302,7 @@ export function stripInlineCodeSpans(text) {
 
 /**
  * @param {string} text
- * @returns {[number, number][]} [start, end) ranges for inline code spans (unclosed runs through EOL).
+ * @returns {[number, number][]} [start, end) ranges for inline code spans (unclosed runs through EOF).
  */
 export function findInlineCodeSpanRanges(text) {
   /** @type {[number, number][]} */
@@ -339,8 +338,7 @@ export function findInlineCodeSpanRanges(text) {
       j += 1;
     }
     if (closedAt === -1) {
-      const lineEnd = text.indexOf("\n", i);
-      closedAt = lineEnd === -1 ? text.length : lineEnd;
+      closedAt = text.length;
     }
     ranges.push([i, closedAt]);
     i = closedAt;

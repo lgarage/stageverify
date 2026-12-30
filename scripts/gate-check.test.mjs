@@ -680,6 +680,20 @@ describe("checkEvidence", () => {
     assert.equal(result.pass, true, result.missing.join("; "));
   });
 
+  it("rejects multiline HTML review-evidence with unclosed inline opener (no heading)", () => {
+    const body = [
+      "`<!-- review-evidence -->",
+      gateId,
+      "model: grok-4.7-high",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const evidence = extractReviewEvidenceText(body);
+    assert.deepEqual(extractGateModelSlugs(evidence), []);
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
   it("rejects HTML review-evidence wrapped entirely in inline backticks before real (pending) section", () => {
     const fakeBlock = [
       "<!-- review-evidence -->",
