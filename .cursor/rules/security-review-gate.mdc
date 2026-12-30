@@ -7,7 +7,7 @@ globs: firestore.rules,functions/src/**,firebase.json,.github/workflows/**,scrip
 
 **D-94:** Required on HIGH PRs. The Grok accuracy review of Composer code may **double** as this security review if it covers security — record `security-gate-id:` + `model:`. It replaces `sonnet-instruct`, `high-risk-adversarial`, and `sonnet-verify`. MEDIUM/LOW still get a Grok accuracy review but do not need `security-gate-id`.
 
-Validity = valid **`security-gate-id:`** + **`model:`** (allowlisted, exact whole slug) + verdict + invocation evidence. Mechanical CI (`gate-check`) requires the id **and** the model line(s) on HIGH. Evidence must be in a `<!-- review-evidence -->` block or `## Review evidence` section — not inside fenced or inline code (examples do not count).
+Validity = valid **`security-gate-id:`** + **`model:`** (allowlisted, exact whole slug) + invocation evidence line + human verdict prose. Mechanical CI (`gate-check`) requires id and model line **presence** on HIGH — it does **not** prove a model ran, used the configured settings, or returned PASS. Evidence must be in a `<!-- review-evidence -->` block or `## Review evidence` section using **plain** `label: value` lines; never wrap labels in backticks (`` `model:` `` breaks parsing — PR #279). Fenced or whole-line inline code examples elsewhere do not count.
 
 **Security reviews use exactly one Grok model per run (D-94):**
 
@@ -58,11 +58,11 @@ Missing **`security-gate-id`** or allowlisted **`model:`** → **NOT RUN**, not 
 
 ## Forbidden (never counts as security gate)
 
-- Composer 2.5 inline PASS/MEDIUM/HIGH (self-review bypass)
+- Composer (or Grok implementer) inline PASS/MEDIUM/HIGH without a separate reviewer `security-gate-id:` (self-review bypass)
 - `security-review` Task with a model outside the allowlist (includes retired Sonnet 4.6 and cheaper Grok slugs)
 - Silent fallback to Composer / Sol / Opus after allowlist rejection
 - Invented, non-UUID, **`NOT RUN`**, empty, or junk **`security-gate-id`** values
-- Example `model:` / `security-gate-id:` labels inside markdown code spans or fenced blocks
+- Example `model:` / `security-gate-id:` labels inside markdown code spans or fenced blocks, or backtick-wrapped labels (`` `model:` slug``) in review-evidence sections
 
 ## Hard stops
 

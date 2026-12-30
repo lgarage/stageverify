@@ -12,7 +12,9 @@
  *
  * src/** auth heuristic (/auth|session|token|guard|login|pin|role/i) is approximate fail-up.
  *
- * The check does not validate verdict PASS/HIGH — presence-only by design (D-28).
+ * The check does not validate review verdicts (PASS/FAIL/HIGH) or that a model actually ran
+ * with the requested settings — presence-only by design (D-28). Typed PR text is not
+ * trustworthy invocation proof; record `actual model invocation evidence:` separately.
  * The **security-gate-id value** must be a lowercase UUID or `bc-<uuid>`; `NOT RUN`,
  * empty, and junk id values fail.
  *
@@ -195,31 +197,224 @@ export function hasAllowedGateModel(prBody) {
   return extractGateModelSlugs(extractReviewEvidenceText(prBody)).length > 0;
 }
 
+/** Labels that may appear wrapped in Markdown backticks inside review-evidence sections. */
+const REVIEW_EVIDENCE_LABEL_UNWRAP_RE =
+  /(?:^|[\n\r])[\t >*-]*`((?:security-gate-id|model|reviewed-commit|post-review-commits|actual model invocation evidence|model-self-report|context-used|accuracy-verdict|fallback-from):)`\s*/gi;
+
+/**
+ * Canonical review evidence uses plain `label: value` lines (optional `-` list prefix).
+ * Unwrap `` `label:` `` list markers only — not whole-line inline code spans.
+ * @param {string} text
+ * @returns {string}
+ */
+export function normalizeReviewEvidenceMarkdown(text) {
+  return text.replace(REVIEW_EVIDENCE_LABEL_UNWRAP_RE, (match, label) => {
+    const lead = match.startsWith("\n") || match.startsWith("\r") ? "\n" : "";
+    return `${lead}${label} `;
+  });
+}
+
+/**
+ * Remove fenced code blocks (` ``` ` or ` ~~~ `, min length 3, matching close).
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripFencedCodeBlocks(text) {
+  const lines = text.split(/\r?\n/);
+  /** @type {string[]} */
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const fenceOpen = lines[i].match(/^( {0,3})(`{3,}|~{3,})(.*)$/);
+    if (!fenceOpen) {
+      out.push(lines[i]);
+      i += 1;
+      continue;
+    }
+    const openLen = fenceOpen[2].length;
+    const fenceChar = fenceOpen[2][0];
+    i += 1;
+    let closed = false;
+    while (i < lines.length) {
+      const closeLine = lines[i].match(/^( {0,3})(`+|~+)\s*$/);
+      if (closeLine && closeLine[2][0] === fenceChar && closeLine[2].length >= openLen) {
+        i += 1;
+        closed = true;
+        break;
+      }
+      i += 1;
+    }
+    if (!closed) {
+      break;
+    }
+  }
+  return out.join("\n");
+}
+
+/**
+ * Remove inline `code` spans (one or more backticks, CommonMark-matched close).
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripInlineCodeSpans(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const tickRun = text.slice(i).match(/^(`+)/);
+    if (!tickRun) {
+      out += text[i];
+      i += 1;
+      continue;
+    }
+    const tickLen = tickRun[1].length;
+    let j = i + tickLen;
+    let closedAt = -1;
+    while (j < text.length) {
+      if (text[j] !== "`") {
+        j += 1;
+        continue;
+      }
+      let k = j;
+      while (k < text.length && text[k] === "`") {
+        k += 1;
+      }
+      const closeLen = k - j;
+      // CommonMark: closing run length must match; neither edge may extend a longer ` run.
+      if (
+        closeLen === tickLen &&
+        (j === 0 || text[j - 1] !== "`") &&
+        (k >= text.length || text[k] !== "`")
+      ) {
+        closedAt = k;
+        break;
+      }
+      j += 1;
+    }
+    if (closedAt === -1) {
+      // Fail-closed: unclosed opener drops the remainder so later lines cannot satisfy the gate.
+      i = text.length;
+      continue;
+    }
+    i = closedAt;
+  }
+  return out;
+}
+
+/**
+ * @param {string} text
+ * @returns {[number, number][]} [start, end) ranges for inline code spans (unclosed runs through EOF).
+ */
+export function findInlineCodeSpanRanges(text) {
+  /** @type {[number, number][]} */
+  const ranges = [];
+  let i = 0;
+  while (i < text.length) {
+    const tickRun = text.slice(i).match(/^(`+)/);
+    if (!tickRun) {
+      i += 1;
+      continue;
+    }
+    const tickLen = tickRun[1].length;
+    let j = i + tickLen;
+    let closedAt = -1;
+    while (j < text.length) {
+      if (text[j] !== "`") {
+        j += 1;
+        continue;
+      }
+      let k = j;
+      while (k < text.length && text[k] === "`") {
+        k += 1;
+      }
+      const closeLen = k - j;
+      if (
+        closeLen === tickLen &&
+        (j === 0 || text[j - 1] !== "`") &&
+        (k >= text.length || text[k] !== "`")
+      ) {
+        closedAt = k;
+        break;
+      }
+      j += 1;
+    }
+    if (closedAt === -1) {
+      closedAt = text.length;
+    }
+    ranges.push([i, closedAt]);
+    i = closedAt;
+  }
+  return ranges;
+}
+
+/**
+ * @param {number} start
+ * @param {number} end
+ * @param {[number, number][]} inlineRanges
+ * @returns {boolean}
+ */
+function rangeOverlapsInlineCode(start, end, inlineRanges) {
+  return inlineRanges.some(([a, b]) => start < b && end > a);
+}
+
+/**
+ * @param {number} index
+ * @param {[number, number][]} inlineRanges
+ * @returns {boolean}
+ */
+function positionInsideInlineCode(index, inlineRanges) {
+  return inlineRanges.some(([a, b]) => index >= a && index < b);
+}
+
+/**
+ * Drop fenced blocks and inline code spans so examples cannot satisfy presence checks.
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripMarkdownCodeExamples(text) {
+  const withoutFences = stripFencedCodeBlocks(text);
+  return stripInlineCodeSpans(withoutFences);
+}
+
 /**
  * Review evidence only — not docs/examples in code spans or fenced blocks.
  * @param {string} rawBody
  * @returns {string}
  */
 export function extractReviewEvidenceText(rawBody) {
-  const htmlMatch = rawBody.match(
-    /<!--\s*review-evidence\s*-->([\s\S]*?)<!--\s*\/review-evidence\s*-->/i,
-  );
-  if (htmlMatch) {
-    return htmlMatch[1].trim();
+  const withoutFences = stripFencedCodeBlocks(rawBody);
+  const inlineRanges = findInlineCodeSpanRanges(withoutFences);
+
+  const htmlRe =
+    /<!--\s*review-evidence\s*-->([\s\S]*?)<!--\s*\/review-evidence\s*-->/gi;
+  let htmlInner = null;
+  let htmlMatch;
+  while ((htmlMatch = htmlRe.exec(withoutFences)) !== null) {
+    const blockStart = htmlMatch.index;
+    const blockEnd = blockStart + htmlMatch[0].length;
+    if (!rangeOverlapsInlineCode(blockStart, blockEnd, inlineRanges)) {
+      htmlInner = htmlMatch[1].trim();
+      break;
+    }
+  }
+  if (htmlInner !== null) {
+    return stripMarkdownCodeExamples(normalizeReviewEvidenceMarkdown(htmlInner));
   }
 
-  const headingRe = /^##\s+Review evidence[ \t]*$/im;
-  const headingMatch = headingRe.exec(rawBody);
-  if (headingMatch) {
-    const afterHeading = rawBody.slice(headingMatch.index + headingMatch[0].length);
+  const headingRe = /^##\s+Review evidence[ \t]*$/gim;
+  let headingMatch;
+  while ((headingMatch = headingRe.exec(withoutFences)) !== null) {
+    if (positionInsideInlineCode(headingMatch.index, inlineRanges)) {
+      continue;
+    }
+    const afterHeading = withoutFences.slice(
+      headingMatch.index + headingMatch[0].length,
+    );
     const nextHeading = afterHeading.search(/^##\s/m);
     const section = nextHeading === -1 ? afterHeading : afterHeading.slice(0, nextHeading);
-    return section.trim();
+    return stripMarkdownCodeExamples(normalizeReviewEvidenceMarkdown(section.trim()));
   }
 
-  let stripped = rawBody.replace(/```[\s\S]*?```/g, "");
-  stripped = stripped.replace(/`[^`]*`/g, "");
-  return stripped;
+  return stripMarkdownCodeExamples(rawBody);
 }
 
 /**
