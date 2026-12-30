@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -23,8 +24,32 @@ function stripProductionCfWarmupPlugin(): Plugin {
   };
 }
 
+const ISOLATED_DEV_CERT_DIR = ".certs-isolated-dev";
+
+function loadIsolatedDevHttps():
+  | { key: Buffer; cert: Buffer }
+  | undefined {
+  if (process.env.STAGEVERIFY_ISOLATED_DEV_HTTPS !== "1") {
+    return undefined;
+  }
+  const keyPath = join(ISOLATED_DEV_CERT_DIR, "key.pem");
+  const certPath = join(ISOLATED_DEV_CERT_DIR, "cert.pem");
+  if (!existsSync(keyPath) || !existsSync(certPath)) {
+    throw new Error(
+      "STAGEVERIFY_ISOLATED_DEV_HTTPS=1 but missing .certs-isolated-dev/key.pem or cert.pem " +
+        "(see docs/isolated-frontend-test-build.md — iPhone HTTPS).",
+    );
+  }
+  return {
+    key: readFileSync(keyPath),
+    cert: readFileSync(certPath),
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const isolatedTest = mode === "isolated-test";
+  const isolatedHttps = isolatedTest ? loadIsolatedDevHttps() : undefined;
+  const isolatedHost = { host: true as const, ...(isolatedHttps ? { https: isolatedHttps } : {}) };
 
   return {
     plugins: [
@@ -39,15 +64,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
     },
-    server: isolatedTest
-      ? {
-          host: true,
-        }
-      : undefined,
-    preview: isolatedTest
-      ? {
-          host: true,
-        }
-      : undefined,
+    server: isolatedTest ? isolatedHost : undefined,
+    preview: isolatedTest ? isolatedHost : undefined,
   };
 });

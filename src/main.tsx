@@ -9,6 +9,7 @@ import { LoginPage } from "./LoginPage";
 import { NoAccessPage } from "./NoAccessPage";
 import { normalizeLegacyAppHash, normalizeLocationScanHash, normalizePickupHash, normalizeReceiveHash } from "./receiveQrUrls";
 import { applyPendingLeftoverReceiveCollapse } from "./locationScanHistoryCollapse";
+import { IsolatedTestSecureOriginBanner } from "./IsolatedTestSecureOriginBanner";
 import { isIsolatedTestMode } from "./stageverifyIsolatedTest";
 // Eager: a failed React.lazy() of VendorsPage empties #root (blank dark screen)
 // while HashRouter has already committed #/vendors. Reload "fixes" it because
@@ -90,6 +91,7 @@ const renderApp = () => {
     <StrictMode>
       <AuthProvider>
         <HashRouter>
+          <IsolatedTestSecureOriginBanner />
           <Suspense fallback={<div style={{ color: "#888", padding: "2rem", textAlign: "center" }}>Loading…</div>}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />

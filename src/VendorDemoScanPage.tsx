@@ -3,9 +3,9 @@ import { EslQrCode } from "./EslQrCode";
 
 const DEMO_DELIVERY_ID = "delivery-demo-vendor-1";
 
+/** On-screen demo QR — same origin as this page (never production gh-pages in isolated test). */
 const receiveQrUrl = buildEslTagQrUrl({
   deliveryId: DEMO_DELIVERY_ID,
-  options: { forPrint: true },
 });
 
 /** Large scannable QR for iPhone vendor-flow testing (ORD-005 demo). */

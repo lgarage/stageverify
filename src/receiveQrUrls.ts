@@ -14,8 +14,12 @@ import {
   isLeftoverReceiveHash,
 } from "./locationScanHistory";
 import { clearLeftoverReceiveHistoryFlag } from "./locationScanHistoryCollapse";
+import {
+  isIsolatedTestModeFromEnv,
+  type EnvSliceForQr,
+} from "./stageverifyIsolatedTest";
 
-const PROD_APP_BASE = "https://lgarage.github.io/stageverify";
+export const PROD_APP_BASE = "https://lgarage.github.io/stageverify";
 
 /** Easier for phone cameras — not lowest EC (L), not highest (H). */
 export const ESL_QR_RENDER_PROPS = {
@@ -31,16 +35,31 @@ export const ESL_QR_SIZE_LOCATION_SIGN = 280;
 /** Printed tags always encode prod gh-pages so native camera opens the live app. */
 export type EslQrOptions = { forPrint?: boolean };
 
-function appBaseUrl(): string {
+function currentWindowAppBase(): string | undefined {
   if (typeof window !== "undefined" && window.location.origin) {
     return `${window.location.origin}${window.location.pathname}`.replace(/\/$/, "");
+  }
+  return undefined;
+}
+
+/** Exported for offline isolated-workflow tests (optional env + origin override). */
+export function qrBaseUrlForEnv(
+  env: EnvSliceForQr,
+  options?: EslQrOptions,
+  appOrigin?: string,
+): string {
+  if (options?.forPrint && !isIsolatedTestModeFromEnv(env)) {
+    return PROD_APP_BASE;
+  }
+  const fromWindow = appOrigin ?? currentWindowAppBase();
+  if (fromWindow) {
+    return fromWindow.replace(/\/$/, "");
   }
   return PROD_APP_BASE;
 }
 
 function qrBaseUrl(options?: EslQrOptions): string {
-  if (options?.forPrint) return PROD_APP_BASE;
-  return appBaseUrl();
+  return qrBaseUrlForEnv(import.meta.env, options);
 }
 
 /** gh-pages + iOS Camera: `${base}/#/route` (slash before hash). */

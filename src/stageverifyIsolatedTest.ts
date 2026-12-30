@@ -15,14 +15,16 @@ export const EMULATOR_PORTS = {
 
 const TRUTHY = new Set(["1", "true", "yes"]);
 
-type EnvSlice = {
+export type EnvSliceForQr = {
   MODE?: string;
   VITE_STAGEVERIFY_ISOLATED_TEST?: string;
   VITE_STAGEVERIFY_EMULATOR_HOST?: string;
   [key: string]: string | undefined;
 };
 
-export function isIsolatedTestModeFromEnv(env: EnvSlice): boolean {
+type EnvSlice = EnvSliceForQr;
+
+export function isIsolatedTestModeFromEnv(env: EnvSlice = {}): boolean {
   const flag = (env.VITE_STAGEVERIFY_ISOLATED_TEST ?? "").trim().toLowerCase();
   return TRUTHY.has(flag);
 }
@@ -250,4 +252,37 @@ export function getHttpCallableUrlForEnv(
 
 export function getHttpCallableUrl(functionName: string, region = "us-central1"): string {
   return getHttpCallableUrlForEnv(import.meta.env, functionName, region);
+}
+
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+function isLoopbackBrowserHostname(hostname: string): boolean {
+  const h = hostname.trim().toLowerCase();
+  if (LOOPBACK_HOSTNAMES.has(h)) return true;
+  return h.startsWith("127.");
+}
+
+/**
+ * When isolated test runs on a phone over plain HTTP (LAN IP), crypto.subtle / PIN hashing fail.
+ * Loopback / localhost are secure contexts even over HTTP; gh-pages prod is unchanged.
+ */
+export function getIsolatedInsecureOriginMessage(): string | null {
+  if (!isIsolatedTestMode()) {
+    return null;
+  }
+  if (typeof window === "undefined") {
+    return null;
+  }
+  if (window.isSecureContext) {
+    return null;
+  }
+  const host = window.location.hostname;
+  if (isLoopbackBrowserHostname(host)) {
+    return null;
+  }
+  return (
+    "This isolated test build is open over plain HTTP, which is not a secure browser context on a phone. " +
+    "PIN and vendor crypto will not work until you serve the app over HTTPS from your PC (see " +
+    "docs/isolated-frontend-test-build.md — iPhone on the same Wi‑Fi)."
+  );
 }
