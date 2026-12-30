@@ -27,7 +27,7 @@
 
 ## Process / agents
 
-10. **Repair failures:** follow the D-96 ladder in `lean-agent-process.mdc`; self-trace on the first fail is optional.
+10. **Repair failures:** follow the D-96 escalation policy in `lean-agent-process.mdc` from now on; previous escalation policies are archived and ignored; self-trace on the first fail is optional.
 11. **`away:validate` before memory commits** — `CURRENT_STATE.md` requires `Last shipped: **…**`; narrative after the id is OK.
 12. **Gotcha supplements this file** — `npm run context:gotcha -- --task "…"` on task match (mandatory pre-edit for invoice/approve/PDF/Gmail tasks); read here for rolling lessons, dossier § for domain depth.
 13. **Lessons index + slice CLI:** type/subtype maps to LIBRARIAN_LESSONS section; away:validate fails on index drift; gotcha prepends matched section.

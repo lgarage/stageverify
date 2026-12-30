@@ -21,8 +21,8 @@
 | `agent-lessons` | repeating mistakes, QR/hash races, "say fixed" too early | Read **§ agent-lessons** (+ Diagnose before tweak) before public routes / scan fixes |
 | `delivery-display-wiring` | list filter, drawer status, partial @ qty=0, unit counts | Read **§ delivery-display-wiring** before dispatcher list/drawer readiness edits |
 | `scope-rejections` | portal nav, Settings vs Vendors, duplicate sidebar | **≤8 rows** in `USER_SCOPE_REJECTIONS.md` only when editing that nav |
-| `composer-trace` | Composer check-fail → coding ladder | **D-96 ladder** in `lean-agent-process.mdc` § Coding ladder (steps 1–8); self-trace on 1st fail optional |
-| `stall-advisor` | *(retired)* | **RETIRED** — superseded-by **D-96**; do not dispatch stall-advisor; use SSOT coding ladder |
+| `composer-trace` | Composer check-fail → coding ladder | **D-96 escalation policy** in `lean-agent-process.mdc` § Escalation policy (steps 1–8); previous escalation policies archived/ignored; self-trace on 1st fail optional |
+| `stall-advisor` | *(archived)* | **ARCHIVED — ignore.** Do not dispatch stall-advisor. Follow D-96 escalation policy from now on. |
 | `critical-reviewer` | major architecture/harness/workflow decisions pre-finalize | **§ Critical Reviewer — Grok 4.7 High, Fast OFF** (`grok-4.7-high`) — triggers in `model-gates.mdc` |
 | `work-verifier` | Fable-spec phase boundaries, Grok accuracy escalations, "fable verify" | **§ Work Verifier — Fable 5** (tier 3 only) — triggers in `model-gates.mdc` § Work Verifier auto-invoke |
 | `ship-verifier` | dropped (D-94) | Do not run. Tests + PR CI are the safety net. |
@@ -65,7 +65,7 @@ Hard-won mistakes — **read before declaring UI/Firestore work done.**
 6. **Confidence downgrade when user still sees the bug.** Code-only fix that doesn't deploy rules or pass E2E → lower conf, do not mark ok until Playwright + user path green.
 7. **Auto-submit and Done must share the same gates** (shop stock + staged item checklists) — any second code path bypassing a gate will reproduce the bug.
 8. **Scope:** do not add portal pickers, cross-links, or hub buttons unless Dan asked. Check `USER_SCOPE_REJECTIONS.md` before `PortalNavBar` / `MobileHubPage` edits.
-9. **Actionable fix failure → D-96 coding ladder** (`lean-agent-process.mdc`): optional self-trace on 1st fail (§ Composer without Sonnet); then steps 1–8 — **not** stall-advisor or D-50.
+9. **Actionable fix failure → D-96 escalation policy** (`lean-agent-process.mdc`) from now on; previous escalation policies archived/ignored; optional self-trace on 1st fail (§ Composer without Sonnet); then steps 1–8.
 10. **Separate “shipped code” from “fixed for Dan”** — deploy + Playwright + (for public writes) rules deploy.
 11. **Away batches:** follow `PROJECT_STATUS/AWAY_BUILD_PROTOCOL.md` — orchestrator runs verify; parallel scouts read-only only.
 12. **Public vendor flows must use public-safe hydration paths.** Do not call authenticated dispatcher/admin detail readers (`getDeliveryDetails`, `fetchAll<vendors>`) after unauthenticated vendor writes. Use `getDeliveryDetailsPublic`, denormalized `delivery.vendorName` for occupancy, and `hydrateAfterVendorWrite` patterns.
@@ -141,7 +141,7 @@ Only after that: one fix + one verify script run. **Do not** invoke retired stal
 
 ### Rule file alignment
 
-See `lean-agent-process.mdc` § Coding ladder (D-96). Sonnet mandatory for `requiresSonnetBackup()` CI reviews, not for routine first attempts.
+See `lean-agent-process.mdc` § Escalation policy (D-96). Previous escalation policies archived/ignored. Sonnet mandatory for `requiresSonnetBackup()` CI reviews, not for routine first attempts.
 
 ## Critical Reviewer — Grok 4.7 High, Fast OFF (tag: critical-reviewer)
 
@@ -176,4 +176,4 @@ Purpose: **tier 1 (cheap)** post-ship verification after EVERY substantive ship 
 
 **Superseded-by D-96 (2026-12-30).** Do not dispatch Grok stall-advisor or `cursor-grok-4.5-high-fast` for mid-task repair escalation.
 
-**Current:** `.cursor/rules/lean-agent-process.mdc` § Coding ladder. Historical D-19/D-50 text: `DECISIONS.md` + retired § in `model-gates.mdc`.
+**Current from now on:** `.cursor/rules/lean-agent-process.mdc` § Escalation policy. Previous escalation policies archived/ignored. Historical D-19/D-50 text: `PROJECT_STATUS/archives/escalation-policies-archive.md`.

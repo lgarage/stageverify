@@ -207,7 +207,7 @@ Use Sonnet **only** when:
 - **D-96 ladder step 6:** latest catalog Sonnet repairs if Grok’s Opus-stage repair fails; Opus reviews that repair.
 - Dan asks
 
-**Do not** dispatch Sonnet for routine T0/T1/T2 implementation, parallel scouts, or as a substitute for the D-96 ladder. Repair failures follow `lean-agent-process.mdc` § Coding ladder.
+**Do not** dispatch Sonnet for routine T0/T1/T2 implementation, parallel scouts, or as a substitute for the D-96 ladder. Repair failures follow `lean-agent-process.mdc` § Escalation policy. Previous escalation policies are archived and ignored.
 
 ## Task tool conventions
 

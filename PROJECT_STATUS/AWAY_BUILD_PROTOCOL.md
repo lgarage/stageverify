@@ -122,7 +122,7 @@ For each id in `executionProtocol.sequence`:
 | Trigger | Action |
 |---------|--------|
 | CF / rules / auth / idempotency (T2+) | security-review Task **before push** — see `security-review-gate.mdc` |
-| Actionable verify/build failure | D-96 ladder in `lean-agent-process.mdc`; halt the batch at step 8 or BLOCKED |
+| Actionable verify/build failure | D-96 escalation policy only (`lean-agent-process.mdc`); previous escalation policies archived/ignored; halt the batch at step 8 or BLOCKED |
 | Acceptance needs out-of-scope schema/rules | Mark `blocked` — do not widen scope |
 | High-risk item without `danApproved: true` | Skip — mark `blocked`, report; never improvise or deploy |
 | Item is a phase of a Fable-authored spec | Phase-boundary **work-verifier** (Fable) before the next phase item starts — spec's own gate note is authoritative (e.g. `docs/location-first-transition-spec.md`); report `work-verifier:` line |

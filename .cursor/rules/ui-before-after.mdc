@@ -21,7 +21,7 @@ Run before/after screenshots only for **big** visual changes: theme, contrast, d
 | **1 — Implement** | After step 0 | Code changes only. |
 | **2 — Build** | After implement | `npm run build` clean. |
 | **3 — After + compare** | After step 2 | Same routes → `after-<route>.png`. Agent **must read both** before and after images, then assert: intended change visible in after; **no regressions** on nearby chrome (top bar buttons, nav, sidebars, CTAs — e.g. Catch-all delivery header button must not disappear). |
-| **4 — Playwright ladder** | After step 3 passes | Route `verify:*`, D-42 contrast/overlap, Grok **UI Playwright Verifier** (D-45), then commit; Grok 4.7 accuracy review before the PR is marked ready. Failures → D-96 ladder. |
+| **4 — Playwright ladder** | After step 3 passes | Route `verify:*`, D-42 contrast/overlap, Grok **UI Playwright Verifier** (D-45), then commit; Grok 4.7 accuracy review before the PR is marked ready. Failures → D-96 escalation policy from now on. Previous escalation policies archived/ignored. |
 
 Missing step **0** or **3** (no before/after pair + explicit compare) = **`ui-before-after: NOT RUN`** — do **not** declare UI done; do **not** commit UI ships.
 

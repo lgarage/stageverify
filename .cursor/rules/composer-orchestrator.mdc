@@ -8,7 +8,7 @@ alwaysApply: false
 
 # Session orchestrator guide (stageverify)
 
-This file is the **session protocol** (verify, ship, completion) — not a claim that Composer is always the parent. Follow **D-96** (`lean-agent-process.mdc` § Model routing + § Coding ladder): **Grok 4.7 High** orchestrates; **Composer 2.5 Standard** (`composer-2.5`, fast OFF) implements first. Composer parent may implement inline; Grok parent delegates implementation to Composer unless **D-96** ladder step **3+** assigns Grok 4.7, step **6** Sonnet, or step **7** Opus to write code.
+This file is the **session protocol** (verify, ship, completion) — not a claim that Composer is always the parent. Follow **D-96** (`lean-agent-process.mdc` § Model routing + § Escalation policy): **Grok 4.7 High** orchestrates; **Composer 2.5 Standard** (`composer-2.5`, fast OFF) implements first. Composer parent may implement inline; Grok parent delegates implementation to Composer unless **D-96** ladder step **3+** assigns Grok 4.7, step **6** Sonnet, or step **7** Opus to write code.
 
 ## Parallel execution (default when safe)
 Follow `.cursor/rules/parallel-agent-strategy.mdc` (**building ≠ max parallel** — scouts parallel by default; implementers serial unless disjoint domains within one item). Fan out read-only scouts automatically; synthesize; then implement as **one** executor, **or** parallel **non-overlapping** domain executors when file-ownership batches apply — coordinator merges and ships once.
@@ -183,19 +183,7 @@ Before adding a new React component or page, read 1–2 similar existing files f
 
 ## Escalation Triggers (D-96)
 
-**SSOT:** `.cursor/rules/lean-agent-process.mdc` § Coding ladder. Fast OFF on every model. **Grok High Fast is never used.**
-
-1. **Composer 2.5 Standard** — initial implement/repair (`ladder-step: 1`).
-2. **Grok 4.7** verifies diff/tests. If Grok can diagnose → exact instructions → Composer repairs once (**`ladder-step: 2`**). If that Composer repair fails → Grok repairs (**`ladder-step: 3`**). If Grok **cannot** diagnose → Grok repairs (**`ladder-step: 3`**).
-3. Still stuck → escalate to latest Sonnet for **review**. If that does not pass, **Grok 4.7 repairs**. Sonnet **must verify** the repair (`ladder-step: 4`).
-4. If Sonnet review/verify still fails → escalate to latest Opus for **review**. **Grok 4.7 repairs**. Opus **must verify** the repair (`ladder-step: 5`).
-5. If Grok’s step-5 repair fails → latest Sonnet **repairs**; Opus **reviews** Sonnet’s work (`ladder-step: 6`).
-6. If Sonnet cannot repair → Opus **repairs once**; a separate Grok 4.7 run verifies (`ladder-step: 7`).
-7. If that fails → **stop**. **Opus** writes Dan the reason and the next steps Dan must follow to complete the repair (`ladder-step: 8`).
-
-Missing env/credentials → **BLOCKED**, not a ladder step. QR/scan: self-trace on first fail per `MODEL_DOSSIER.md` tag `composer-trace`.
-
-**RETIRED:** D-50/D-55/D-62, stall-advisor (D-19), D-92 Composer-repair takeover, Opus 4.6 security fallback — historical only; `model-gates.mdc` § 2-fail / § 3-fail / stall-advisor point to SSOT.
+**Follow from now on:** `.cursor/rules/lean-agent-process.mdc` § Escalation policy. That is the only live escalation policy. Previous escalation policies are archived and ignored (`PROJECT_STATUS/archives/escalation-policies-archive.md`). Fast OFF on every model. **Grok High Fast is never used.** Missing env/credentials → **BLOCKED**, not a ladder step.
 
 ### Sonnet via Task when:
 - **`requiresSonnetBackup()`** paths — evidence **`claude-sonnet-5-thinking-high`** (CI backup; distinct from ladder `claude-sonnet-5-6`).

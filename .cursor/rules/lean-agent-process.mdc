@@ -5,7 +5,7 @@ alwaysApply: true
 
 # StageVerify lean agent process (PR #257 process)
 
-SSOT for review lanes, merge/deploy, coding ladder, and always-loaded rules. **Supersedes D-60 and D-65.** **D-96 (2026-12-30)** is the authoritative repair-escalation ladder; it retires D-50/D-55/D-62 stuck paths, D-92 Composer-repair takeover, stall-advisor (D-19), and Composer 2.5 Fast / Grok 4.5–4.6 Fast routing for implementation. Amends D-92 / D-93 (Composer 2.5 Standard still implements first; extra model passes only when this ladder says so). Older `.cursor/rules/*` are on-demand — if they conflict, **this file wins**.
+SSOT for review lanes, merge/deploy, coding ladder, and always-loaded rules. **Supersedes D-60 and D-65.** **D-96 (2026-12-30)** is the **only** live escalation policy. Follow it from now on. Previous escalation policies are **archived and ignored**. Archive: `PROJECT_STATUS/archives/escalation-policies-archive.md`. Older `.cursor/rules/*` are on-demand — if they conflict, **this file wins**.
 
 ## Session start
 
@@ -32,7 +32,7 @@ One small job / one small PR per agent. Read only the files you need. PR body mu
 - `sonnet-unique-findings:` `Y` or `N` plus brief what
 - `confidence:` builder’s numeric confidence at handoff (integer percent, e.g. `97` — no rounding up)
 
-**Builder confidence (97% rule, Dan 2026-10-15; D-95):** Complements D-69 / `.cursor/rules/confidence-gate.mdc` (pre-edit ≥97% before repo writes; terminal **DONE** only when handoff confidence ≥97%). Every builder also states handoff `confidence:` in MODEL EVIDENCE. **Target ≥97%** before handoff. If under 97%, do **not** hand off as fully done: step up the coding ladder (§ Coding ladder) or tighten checks (re-run targeted tests, narrow scope, fix gaps), then re-state `confidence:`; if still under 97%, say so plainly in the PR body and the completion report (terminal **PARTIAL** or **BLOCKED** per `done-signal.mdc` — not **DONE**). **Merge (Spot):** Spot **may** merge without asking Dan only when **all** hold: MODEL EVIDENCE `confidence:` **≥97**; Grok **accuracy** review recorded **PASS** (no FAIL/HIGH findings; missing or NOT RUN → ask Dan); PR CI green; HIGH mechanical evidence (`security-gate-id:`, `model:`, `reviewed-commit:` when HIGH) already satisfied; and `sonnet-ran:` is **no** (when `sonnet-ran:` is **required**, or any Sonnet-backup path per `requiresSonnetBackup()` — rules, auth/PIN/roles, billing/money — Sonnet evidence **and Dan’s approval** are required before merge regardless of confidence). When `confidence:` is **under 97%**, Spot must ask Dan before merge. Deploy authorization unchanged (Dan approves every deploy).
+**Builder confidence (97% rule, Dan 2026-10-15; D-95):** Complements D-69 / `.cursor/rules/confidence-gate.mdc` (pre-edit ≥97% before repo writes; terminal **DONE** only when handoff confidence ≥97%). Every builder also states handoff `confidence:` in MODEL EVIDENCE. **Target ≥97%** before handoff. If under 97%, do **not** hand off as fully done: step up the escalation policy (§ Escalation policy) or tighten checks (re-run targeted tests, narrow scope, fix gaps), then re-state `confidence:`; if still under 97%, say so plainly in the PR body and the completion report (terminal **PARTIAL** or **BLOCKED** per `done-signal.mdc` — not **DONE**). **Merge (Spot):** Spot **may** merge without asking Dan only when **all** hold: MODEL EVIDENCE `confidence:` **≥97**; Grok **accuracy** review recorded **PASS** (no FAIL/HIGH findings; missing or NOT RUN → ask Dan); PR CI green; HIGH mechanical evidence (`security-gate-id:`, `model:`, `reviewed-commit:` when HIGH) already satisfied; and `sonnet-ran:` is **no** (when `sonnet-ran:` is **required**, or any Sonnet-backup path per `requiresSonnetBackup()` — rules, auth/PIN/roles, billing/money — Sonnet evidence **and Dan’s approval** are required before merge regardless of confidence). When `confidence:` is **under 97%**, Spot must ask Dan before merge. Deploy authorization unchanged (Dan approves every deploy).
 
 **Sonnet policy (Dan 2026-10-11):** Two distinct Sonnet roles — do not conflate slugs. **(A) CI HIGH backup review** — stays **required, no end date**, only on `requiresSonnetBackup()` paths in `gate-check.mjs` (`firestore.rules`; auth/PIN/roles heuristic in `src/` or `functions/`; billing/money), plus Grok FAIL/HIGH on review, or Dan asks. Evidence slug **`claude-sonnet-5-thinking-high`** only — never use this slug for ladder escalation. **(B) Ladder Sonnet (D-96 steps 4 and 6)** — resolve **latest catalog Sonnet** at runtime (e.g. **`claude-sonnet-5-6`**, fast OFF, never `-fast`/`xhigh`/`1m`/`max`); record the exact slug in MODEL EVIDENCE. Do **not** put the CI backup slug in as ladder Sonnet, or vice versa. When either role requires Sonnet, **run without asking**. Record `job-type:` and `sonnet-unique-findings:` on **(A)** backup reviews only. CI/gate-config-only HIGH does **not** require Sonnet backup. Vendor-session-gated callables do **not** trigger Sonnet unless the **path** matches the heuristic.
 
@@ -63,7 +63,11 @@ Resolve exact slugs from Cursor’s model catalog at runtime and record them in 
 
 Grok scopes the job, classifies risk from planned paths (`npm run gate:tier`), and delegates implementation to Composer. Missing catalog slug or unconfirmed fast-off → **stop and report**; do not proceed on a substitute.
 
-## Coding ladder (D-96 — Composer first, Fast OFF everywhere)
+## Escalation policy (D-96 — follow this from now on)
+
+This section is the **Coding ladder**. It is the only live escalation policy.
+
+**This is the only live escalation policy.** Use it from now on for every repair, stuck task, failed verify, and failed review. **Ignore every previous escalation policy.** Those policies are archived in `PROJECT_STATUS/archives/escalation-policies-archive.md` and must not be followed.
 
 **Orchestrator:** **Grok 4.7** (`grok-4.7-high`, reasoning HIGH, fast OFF, context **256k**). **Default implementer:** **Composer 2.5 Standard** (`composer-2.5`, fast OFF). Never `composer-2.5-fast`, **Grok High Fast**, Grok `-fast`, `xhigh`, or 500k/max context on this ladder.
 
@@ -80,13 +84,26 @@ Record the **highest** step reached as `ladder-step: 1` … `ladder-step: 8`.
 | **7** | Latest Opus | If Sonnet cannot repair, or Opus review of Sonnet’s repair fails, **Opus performs one repair**. A separate Grok 4.7 run verifies that repair (Opus cannot be the sole verifier of its own repair). |
 | **8** | Opus → Dan | If the step-7 repair fails verification → **stop**. **Opus** writes Dan’s report: why the repair failed, and the **next steps Dan must follow** to complete the repair. |
 
-**BLOCKED (not a ladder step):** missing credentials, emulators, or environment setup — report BLOCKED; do not burn ladder steps.
+**Carried forward from archived policies (still required):**
+- **Fast OFF** on every ladder model. **Grok High Fast is never used.**
+- **BLOCKED** is not a ladder step: missing credentials, emulators, or environment setup → report BLOCKED; do not escalate.
+- The model that **wrote** a repair cannot be the **sole** verifier of that same repair.
+- The reviewer who reported a finding must see the repair verified before that finding closes (D-04 fix-closure).
+- Review claims need a Task id + model line, else **NOT RUN** (D-03).
+- Optional Composer self-trace on the first fail is allowed; it does not replace this ladder.
+- Sol visual-judgment loops stay Sol inspect → Composer pixels → Sol verify. Failed Sol visual repairs still enter this ladder after Sol’s own loop.
+- CI Sonnet backup (`claude-sonnet-5-thinking-high` on `requiresSonnetBackup()`) is **not** ladder escalation.
+- HIGH Grok review (`grok-4.7-high` + `security-gate-id:`) stays separate from ladder verification.
+- Away/overnight batches use this same ladder.
+- Planning and Q&A verify loops are not repair escalation.
+- Dan approves every merge and deploy.
+- Do not run extra reviewer swarms beyond this ladder.
 
-**Acceptance verification:** Step 1–2 Composer repairs close after Grok 4.7 verifies the actual diff/tests. The step-3 Grok repair closes only after a **separate** Grok 4.7 run verifies it. At step **4**, Sonnet verifies Grok’s repair. At step **5**, Opus verifies Grok’s repair. At step **6**, Opus reviews Sonnet’s repair. At step **7**, a separate Grok 4.7 run verifies Opus’s repair. The model that wrote the repair cannot be the sole verifier of that same repair.
+**Acceptance verification:** Step 1–2 Composer repairs close after Grok 4.7 verifies the actual diff/tests. The step-3 Grok repair closes only after a **separate** Grok 4.7 run verifies it. At step **4**, Sonnet verifies Grok’s repair. At step **5**, Opus verifies Grok’s repair. At step **6**, Opus reviews Sonnet’s repair. At step **7**, a separate Grok 4.7 run verifies Opus’s repair.
 
 **When Grok, Sonnet, or Opus wrote code (step ≥ 3):** mandatory Grok accuracy / HIGH security review is a **separate** Grok 4.7 run (`grok-4.7-high`) with its **own** `security-gate-id:` — same-session self-review does **not** count. Ladder Sonnet/Opus verification does not replace that HIGH review.
 
-**Retired as current repair paths (historical only):** D-19 stall-advisor; D-50/D-55/D-62; D-60 four-pass; D-92 Composer-repair takeover; Opus 4.6 fallback; Composer 2.5 Fast; Grok 4.5/4.6 Fast implementer routing — see `DECISIONS.md` **superseded-by D-96**.
+**Archived — ignore for escalation:** D-19 stall-advisor; D-50/D-55/D-62; D-60 four-pass; D-92 Composer-repair takeover; D-94 5-step ladder; max-3 Composer repair loops; 2-fail Sonnet diagnose-only; Opus 4.6 fallback; Composer 2.5 Fast; Grok 4.5/4.6 Fast implementer routing. See `PROJECT_STATUS/archives/escalation-policies-archive.md`.
 
 ## Reviews
 

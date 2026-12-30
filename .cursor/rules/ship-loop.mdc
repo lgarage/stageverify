@@ -44,7 +44,7 @@ Classify every change by **file path** BEFORE implementation. SSOT: `.cursor/rul
    - Cloud Functions: `firebase deploy --only functions --project stageverify-db` (or scoped function names)
    - Gmail watch / sync / inbound auto-ingest: deploy when the item enables production email behavior
 7. **Production verification** — after gh-pages deploy, run matching prod checks (see below). Retry once after **15s** if gh-pages propagation lag.
-8. **Report** — live URL `https://lgarage.github.io/stageverify`, deployed commit hash (`git rev-parse HEAD`), and any Firebase targets deployed separately from gh-pages. Actionable verify/build failures during ship → **D-96** coding ladder in `lean-agent-process.mdc` (not D-50 / stall-advisor).
+8. **Report** — live URL `https://lgarage.github.io/stageverify`, deployed commit hash (`git rev-parse HEAD`), and any Firebase targets deployed separately from gh-pages. Actionable verify/build failures during ship → **D-96** escalation policy in `lean-agent-process.mdc` from now on. Previous escalation policies are archived and ignored.
 
 ## When to deploy (gh-pages)
 

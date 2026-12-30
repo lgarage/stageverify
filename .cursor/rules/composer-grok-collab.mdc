@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Composer ↔ Grok collaboration
 
-**Standing preference:** **Grok 4.7 High** (`grok-4.7-high`, fast OFF, 256k) orchestrates; **Composer 2.5 Standard** (`composer-2.5`, fast OFF) implements first. **Grok High Fast is never used.** Repair escalation follows **D-96** in `lean-agent-process.mdc` § Coding ladder — not D-50, stall-advisor, or D-92 Composer-repair takeover.
+**Standing preference:** **Grok 4.7 High** (`grok-4.7-high`, fast OFF, 256k) orchestrates; **Composer 2.5 Standard** (`composer-2.5`, fast OFF) implements first. **Grok High Fast is never used.** Repair escalation follows **D-96 only** in `lean-agent-process.mdc` § Escalation policy. Follow that from now on. Previous escalation policies are archived and ignored.
 
 ## Phases
 
@@ -36,4 +36,4 @@ MODEL EVIDENCE + `ladder-step:` per `lean-agent-process.mdc`. Do not invent drop
 
 ## Authority
 
-**SSOT:** `lean-agent-process.mdc` § Model routing + § Coding ladder (D-96). This file is plain-language collab lock only. Historical detail: `model-gates.mdc` (on-demand; retired § 2-fail / § 3-fail / stall-advisor point to SSOT).
+**SSOT:** `lean-agent-process.mdc` § Model routing + § Escalation policy (D-96). Previous escalation policies archived/ignored. This file is plain-language collab lock only. Historical detail: `model-gates.mdc` (on-demand; retired § 2-fail / § 3-fail / stall-advisor point to SSOT).

@@ -27,7 +27,7 @@ Classify alone may yield ≥97% for unambiguous T0/typo/docs locks (files + acce
 3. Edit only at conf ≥ 97%. **RETIRED:** Solution Verifier / D-48 Agree. The conf bar still applies.
 4. Scope persistence: ≥97% holds for the same scope until scope widens, acceptance blurs, or verify/build fails — then re-raise.
 
-Detail: **RETIRED:** D-48 Solution Verifier Agree. Repair escalation → `lean-agent-process.mdc` § Coding ladder (D-96). Pre-edit announce → `model-gates.mdc` (on-demand; SSOT ladder in lean-agent-process).
+Detail: **RETIRED:** D-48 Solution Verifier Agree. Repair escalation → `lean-agent-process.mdc` § Escalation policy (D-96). Previous escalation policies archived/ignored. Pre-edit announce → `model-gates.mdc` (on-demand; SSOT ladder in lean-agent-process).
 
 ## Reporting
 

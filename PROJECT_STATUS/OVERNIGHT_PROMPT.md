@@ -43,7 +43,7 @@ Protocol: PROJECT_STATUS/AWAY_BUILD_PROTOCOL.md
 Product authority: PROJECT_STATUS/svscope_simple.md
 After each item: npm run away:ship then npm run away:validate, then Grok 4.7 accuracy review
 (`grok-4.7-high`, Fast OFF) before the PR is marked ready; report gotchas: lines per item.
-Halt on fail (verify FAIL after D-96 ladder) — go to report, not next item.
+Halt on fail (verify FAIL after D-96 escalation policy; previous escalation policies archived/ignored) — go to report, not next item.
 High-risk items (ship-loop tier table) run only if danApproved: true; else skip + mark blocked.
 Do not widen scope. Do not redo archived away-001…041.
 ```
