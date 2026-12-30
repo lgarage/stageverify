@@ -23,7 +23,8 @@ One small job / one small PR per agent. Read only the files you need. PR body mu
 
 - `job-type:` one of `firestore-rules/auth` | `money/billing` | `cloud-functions-logic` | `ui-change` | `tests-only` | `ci/gate` | `docs/process`
 - `risk-tier:` `HIGH` | `MEDIUM` | `LOW` (from `gate:tier`, not Composer)
-- `builder-model:` and `ladder-step:`
+- `builder-model:` gate-style slug for whoever wrote the diff (implementation worker: **`composer-2.5`** = Composer 2.5 **Standard**, fast **OFF** — never `composer-2.5-fast`; when Grok writes at ladder step 4+, use **`grok-4.7-high`**)
+- `ladder-step:`
 - `reviewer-models:` exact allowlisted gate slugs used (e.g. `grok-4.7-high` — Grok 4.7, reasoning_effort HIGH, fast OFF, context 256k) so MODEL EVIDENCE distinguishes Grok versions
 - `model:` in review evidence is the **gate slug only** (example `grok-4.7-high`). The reviewer's self-reported model is a separate line `model-self-report:`. `model-self-report:` does **not** satisfy `model:`. CI does not require `model-self-report:`.
 - `context-used:` peak token total Cursor shows for that reviewer run. Read it in the **Agents** window: click the **context ring** next to the prompt input; the tray lists token totals (system prompt, tools, rules, skills, MCP, subagents, summarized conversation, conversation). Record the **highest overall total** shown during the review. Use `n/a` only when that ring, or another Cursor usage readout for the same run, shows no number — do not guess. This cloud run-info API does not return token counts. CI does not check the value.
@@ -47,19 +48,35 @@ Use `npm run gate:tier` — implementation in `scripts/gate-check.mjs` (`classif
 
 **LOW** — docs, `PROJECT_STATUS/`, `.cursor/`, `AGENTS.md`, `README`, or a **single** non-auth `src/` UI change with no other substantive paths.
 
+## Model routing (configured intent)
+
+Resolve exact slugs from Cursor’s model catalog. **Fast must be OFF** for both roles below; never silently substitute account defaults.
+
+| Role | Model | Gate / record slug | Settings |
+|------|--------|-------------------|----------|
+| **Orchestrator + reviewer** | Grok 4.7 | `grok-4.7-high` | reasoning **HIGH**, fast **OFF**, context **256k** (never 500k/max) |
+| **Implementation worker** | Composer 2.5 Standard | `composer-2.5` | fast **OFF** — **not** Composer 2.5 Fast (`composer-2.5-fast`) |
+
+Grok scopes the job, classifies risk from planned paths (`npm run gate:tier`), and delegates implementation to Composer. Missing catalog slug or unconfirmed fast-off → **stop and report**; do not proceed on a substitute.
+
 ## Coding ladder (Composer first)
 
 Record the highest step reached in the PR body as `ladder-step: 1` … `ladder-step: 5`.
 
-1. Composer writes the code and runs its own checks (build, tests, self-check).
-2. If those checks fail **once**, escalate to Grok, who iterates with Composer.
+1. **Grok** scopes and classifies; **Composer 2.5 Standard** implements and runs focused checks (build, tests, self-check). Actionable code/test failure = ladder escalation; missing credentials, emulators, or environment setup = **BLOCKED** (not a code failure).
+2. On the **first actionable failure**, Grok diagnoses and gives Composer **one** focused repair attempt.
 3. If Composer still fails, Grok gives **exact, specific** instructions and Composer gets **one** more attempt.
-4. If that fails, Grok writes the code for **that issue** itself and verifies it.
-5. Grok escalates to Sonnet **only** after Grok has tried and determined it cannot solve the problem.
+4. If that fails, Grok writes code for **that specific issue** and verifies it (`builder-model: grok-4.7-high`, `ladder-step: 4`).
+5. Grok escalates to Sonnet **only** after Grok has tried and determined it cannot solve the problem (`ladder-step: 5`).
+
+**When Grok writes the fix (step ≥ 4):** the accuracy / HIGH security review must be **independent** — a separate Grok 4.7 review run (`grok-4.7-high`) with its **own** `security-gate-id:` (reviewer agent id, never the implementer’s). Same-session self-review does not satisfy the gate.
+
+Sonnet stays **required** on existing triggers (`requiresSonnetBackup()` paths; Grok FAIL/HIGH finding; ladder step 5; Dan asks). Sonnet may incur extra cost — if inclusion is unclear, **pause and ask Dan** before an unapproved run; never skip a required Sonnet review silently.
 
 ## Reviews
 
-- Composer 2.5 Fast does all routine coding (UI and non-UI).
+- **Composer 2.5 Standard** (`composer-2.5`, fast OFF) does all routine implementation (UI and non-UI). Big visual changes may still use Sol inspect + Composer pixels (on-demand rules).
+- **Grok 4.7 High** (`grok-4.7-high`) is orchestrator and mandatory accuracy reviewer; it does **not** replace Composer as the default implementer unless the coding ladder reaches step 3–4.
 - **Parent/orchestrator** checks **scope and stray files only** (planned paths vs diff). The **separate** HIGH/accuracy reviewer does the deep read.
 - Reviewers **cite CI results** instead of re-running full suites unless CI is unavailable. The independent reviewer still reads the **full diff**. CI must still pass; gate-check unchanged.
 - **Grok always reviews all Composer-written code** for accuracy before a PR is marked ready — **every tier, including LOW**.
@@ -76,6 +93,24 @@ Order: **commit → HIGH review of that exact SHA → open the draft PR** with t
 After HIGH review, **later commits require re-review** unless they are **test-fixture only** (`**/fixtures/**`, `**/testdata/**`, `**/__fixtures__/**`, or `*fixture*` in the filename). `*.test.mjs` and test-logic changes are **not** fixture-only. Fixture-only follow-ups must be listed in the PR body as `post-review-commits: <sha> …` and CI must stay green. Merge still requires green PR CI.
 
 HIGH review how-to (on-demand): `.cursor/rules/security-review-gate.mdc`. Cloud agents may record `security-gate-id: bc-<uuid>` from a real security-review run — do not invent ids.
+
+### Review evidence format (canonical — mechanical CI)
+
+Put HIGH review fields only in `<!-- review-evidence -->` … `<!-- /review-evidence -->` **or** a `## Review evidence` section. Use **plain** `label: value` lines (list `-` optional). **Never** wrap labels in backticks (`` `model:` `` breaks `gate-check` slug parsing — see PR #279).
+
+**Configured intent** (`builder-model:`, `reviewer-models:` in MODEL EVIDENCE) ≠ **review evidence** (`model:`, `security-gate-id:`) ≠ **human verdict** (PASS/FAIL prose). Mechanical CI checks field **presence** and allowlisted slugs only — not that a model ran, used the settings above, or returned PASS.
+
+```markdown
+## Review evidence
+
+security-gate-id: bc-<reviewer-uuid>
+model: grok-4.7-high
+reviewed-commit: <full-or-short-sha>
+actual model invocation evidence: yes | no | unknown
+accuracy-verdict: PASS
+```
+
+On rules/auth/billing paths add a second line: `model: claude-sonnet-5-thinking-high`. Reject `-fast`, `xhigh`, and non-allowlist slugs. Examples in fenced or inline code elsewhere in the PR body do not count.
 
 ### Open PRs before a gate or process merge
 

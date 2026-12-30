@@ -6,7 +6,7 @@ Repository for the StageVerify staging/verification app (React + Firebase). Clou
 
 ## Desktop Windows PC (Cursor)
 
-Same harness as cloud — **D-94** `lean-agent-process.mdc` is the only alwaysApply rule; other `.cursor/rules/` are on-demand (D-32 parity). **Rule updates:** commit `.cursor/rules/` to the repo so desktop and cloud share the same files on pull.
+Same harness as cloud — **D-94** `lean-agent-process.mdc` is the only alwaysApply rule; other `.cursor/rules/` are on-demand (D-32 parity). **Model routing (D-94):** Grok **4.7 High** (`grok-4.7-high`, reasoning HIGH, fast OFF, 256k) orchestrates and reviews; Composer **2.5 Standard** (`composer-2.5`, fast OFF) implements — not Composer 2.5 Fast. **Rule updates:** commit `.cursor/rules/` to the repo so desktop and cloud share the same files on pull.
 
 | Task | Command (from `C:\Projects\stageverify`) |
 |------|----------------------------------------|

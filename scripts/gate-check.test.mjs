@@ -17,6 +17,8 @@ import {
   extractGateModelSlugs,
   stripModelSelfReportFields,
   extractReviewEvidenceText,
+  stripInlineCodeSpans,
+  normalizeReviewEvidenceMarkdown,
   extractSecurityGateIdValue,
   hasValidSecurityGateId,
   classifyPath,
@@ -372,6 +374,36 @@ describe("reviewed-commit policy", () => {
     assert.equal(extractReviewedCommit(body), head.slice(0, 7));
   });
 
+  it("ignores reviewed-commit SHA that appears only inside fenced examples", () => {
+    const stale = "deadbeef0123456789deadbeef0123456789deadbeef";
+    const real7 = head.slice(0, 7);
+    const body = [
+      "## Review evidence",
+      `reviewed-commit: ${real7}`,
+      "```",
+      `reviewed-commit: ${stale}`,
+      "```",
+    ].join("\n");
+    assert.equal(extractReviewedCommit(body), real7);
+  });
+
+  it("does not treat fenced ## Review evidence block as a real section", () => {
+    const gateId = "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d";
+    const body = [
+      "Paste this template:",
+      "```markdown",
+      "## Review evidence",
+      gateId,
+      "model: grok-4.7-high",
+      "reviewed-commit: abcdef0123456789",
+      "```",
+    ].join("\n");
+    const evidence = extractReviewEvidenceText(body);
+    assert.deepEqual(extractGateModelSlugs(evidence), []);
+    assert.equal(hasValidSecurityGateId(evidence), false);
+    assert.equal(extractReviewedCommit(body), null);
+  });
+
   it("passes when reviewed-commit equals head", () => {
     const result = evaluateReviewedCommit({
       reviewedCommit: head,
@@ -565,6 +597,191 @@ describe("checkEvidence", () => {
     const result = checkEvidence(body, true);
     assert.equal(result.pass, false);
     assert.ok(result.missing.some((m) => m.includes("security-gate-id")));
+  });
+
+  it("passes PR #279-style backtick-wrapped labels inside ## Review evidence", () => {
+    const gateId = "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d";
+    const body = [
+      "## Review evidence",
+      "- `security-gate-id:` bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "- `model:` grok-4.7-high",
+      "- `model:` claude-sonnet-5-thinking-high",
+      "- `reviewed-commit:` abcdef0123456789",
+      "- `actual model invocation evidence:` yes",
+    ].join("\n");
+    const result = checkEvidence(body, true, { requiresSonnetBackup: true });
+    assert.equal(result.pass, true, result.missing.join("; "));
+    const evidence = extractReviewEvidenceText(body);
+    assert.ok(extractGateModelSlugs(evidence).includes("grok-4.7-high"));
+    assert.equal(hasValidSecurityGateId(evidence), true);
+  });
+
+  it("fails fenced evidence lines inside ## Review evidence", () => {
+    const body = [
+      "## Review evidence",
+      gateId,
+      "```markdown",
+      "model: grok-4.7-high",
+      "reviewed-commit: abcdef0123456789",
+      "actual model invocation evidence: yes",
+      "```",
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+    const evidence = extractReviewEvidenceText(body);
+    assert.deepEqual(extractGateModelSlugs(evidence), []);
+  });
+
+  it("passes real evidence outside fences inside ## Review evidence", () => {
+    const body = [
+      "## Review evidence",
+      gateId,
+      "Example template (must not count):",
+      "```markdown",
+      "model: cursor-grok-4.6-high",
+      "security-gate-id: bc-00000000-0000-0000-0000-000000000000",
+      "```",
+      REQUIRED_MODEL_LINE,
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, true, result.missing.join("; "));
+  });
+
+  it("does not truncate ## Review evidence at a fake heading inside a fence", () => {
+    const body = [
+      "## Review evidence",
+      gateId,
+      "```markdown",
+      "## Review evidence",
+      "model: cursor-grok-4.6-high",
+      "```",
+      REQUIRED_MODEL_LINE,
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, true, result.missing.join("; "));
+    assert.ok(extractGateModelSlugs(extractReviewEvidenceText(body)).includes("grok-4.7-high"));
+  });
+
+  it("ignores fenced HTML review-evidence markers before the real block", () => {
+    const body = [
+      "```",
+      "<!-- review-evidence -->",
+      gateId,
+      "model: grok-4.7-high",
+      "<!-- /review-evidence -->",
+      "```",
+      "<!-- review-evidence -->",
+      gateId,
+      REQUIRED_MODEL_LINE,
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, true, result.missing.join("; "));
+  });
+
+  it("rejects multiline HTML review-evidence with unclosed inline opener (no heading)", () => {
+    const body = [
+      "`<!-- review-evidence -->",
+      gateId,
+      "model: grok-4.7-high",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const evidence = extractReviewEvidenceText(body);
+    assert.deepEqual(extractGateModelSlugs(evidence), []);
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("rejects HTML review-evidence wrapped entirely in inline backticks before real (pending) section", () => {
+    const fakeBlock = [
+      "<!-- review-evidence -->",
+      gateId,
+      "model: grok-4.7-high",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const body = ["`" + fakeBlock + "`", "## Review evidence", "(pending)"].join("\n");
+    const evidence = extractReviewEvidenceText(body);
+    assert.deepEqual(extractGateModelSlugs(evidence), []);
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("does not close a shorter inline span on a suffix of a longer backtick run", () => {
+    const body = ["``model: grok-4.7-high```", gateId].join("\n");
+    assert.ok(!stripInlineCodeSpans("``model: grok-4.7-high```").includes("grok-4.7-high"));
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("keeps sanitized ## Review evidence empty when section is only fenced placeholders", () => {
+    const body = [
+      "## Review evidence",
+      "```",
+      gateId,
+      REQUIRED_MODEL_LINE,
+      "```",
+    ].join("\n");
+    const evidence = extractReviewEvidenceText(body);
+    assert.equal(evidence.trim(), "");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.length > 0);
+  });
+
+  it("rejects tilde-fenced evidence inside ## Review evidence", () => {
+    const body = [
+      "## Review evidence",
+      gateId,
+      "~~~",
+      "model: grok-4.7-high",
+      "~~~",
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("rejects multi-backtick inline model examples outside a review section", () => {
+    const body = [
+      "Docs: ``model: grok-4.7-high``",
+      gateId,
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("fails fenced evidence lines inside HTML review-evidence block", () => {
+    const body = [
+      "<!-- review-evidence -->",
+      bcGateId,
+      "```",
+      "model: grok-4.7-high",
+      "reviewed-commit: abcdef0123456789",
+      "```",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, false);
+    assert.ok(result.missing.some((m) => m.includes("model:")));
+  });
+
+  it("passes real evidence outside fences in HTML review-evidence block", () => {
+    const body = [
+      "<!-- review-evidence -->",
+      gateId,
+      "```",
+      "model: grok-4.7-high-fast",
+      "```",
+      REQUIRED_MODEL_LINE,
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const result = checkEvidence(body, true);
+    assert.equal(result.pass, true, result.missing.join("; "));
   });
 
   it("passes ## Review evidence section at end of body", () => {

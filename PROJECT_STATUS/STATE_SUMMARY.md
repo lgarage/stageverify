@@ -10,7 +10,9 @@
 - **Risk tier:** `npm run gate:tier` (path rules in `scripts/gate-check.mjs`) **before coding** — Composer self-label never decides tier.
 - **HIGH:** `firestore.rules`; auth/PIN/roles; billing/money; all `functions/` except `lib/`; CI/gate. Ambiguous → HIGH. Reviewer slug **`grok-4.7-high`**; `cursor-grok-4.6-high` only PR **#258**/**#259**. Evidence **`model:`** = gate slug; **`model-self-report:`** separate, not required by CI.
 - **256k context:** standard window only. `context-used:` = peak from Agents-window **context ring**; `n/a` only if no number shown.
+- **Models:** Grok **4.7 High** (`grok-4.7-high`, fast OFF, 256k) orchestrates/reviews; Composer **2.5 Standard** (`composer-2.5`, fast OFF) implements — not Fast.
 - **Sonnet (2026-10-11):** required on backup paths — run without asking; no optional runs; record `job-type:` + `sonnet-unique-findings:`. CI/gate-only HIGH exempt. Harness never auto-drops; tally may suggest — **Dan decides**.
+- **Review evidence:** plain `label: value` in `## Review evidence` (no backticks on labels); CI presence-only — does not prove invocation or PASS.
 - **Gate/process merges:** merge, close, or batch open PRs first (now **#258**/**#259**) so they are not forced into re-review.
 - **CI watch:** builders stop at PR handoff; never self-subscribe to CI — orchestrator or Spot only.
 

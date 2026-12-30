@@ -39,6 +39,95 @@ describe("ship-evidence-preflight (D-94)", () => {
     assert.equal(r.status, 0, r.stderr);
   });
 
+  it("PASS high-risk with PR #279-style label backticks in ## Review evidence", () => {
+    const body = [
+      "## Review evidence",
+      "- `security-gate-id:` bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "- `model:` grok-4.7-high",
+    ].join("\n");
+    const r = run(body, "high-risk");
+    assert.equal(r.status, 0, r.stderr);
+  });
+
+  it("FAIL high-risk when allowlisted model only inside fenced block in ## Review evidence", () => {
+    const body = [
+      "## Review evidence",
+      "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "```",
+      "model: grok-4.7-high",
+      "```",
+    ].join("\n");
+    const r = run(body, "high-risk");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /model:/);
+  });
+
+  it("FAIL high-risk when allowlisted model only inside fenced block in HTML review-evidence", () => {
+    const body = [
+      "<!-- review-evidence -->",
+      "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "```",
+      "model: grok-4.7-high",
+      "```",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const r = run(body, "high-risk");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /model:/);
+  });
+
+  it("FAIL high-risk when entire ## Review evidence section is only inside a fence", () => {
+    const body = [
+      "## Summary",
+      "```markdown",
+      "## Review evidence",
+      "- `security-gate-id:` bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "- `model:` grok-4.7-high",
+      "```",
+    ].join("\n");
+    const r = run(body, "high-risk");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /security-gate-id|model:/);
+  });
+
+  it("FAIL high-risk without rawBody fallback when sanitized evidence is empty", () => {
+    const body = [
+      "## Review evidence",
+      "```",
+      "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "model: grok-4.7-high",
+      "```",
+    ].join("\n");
+    const r = run(body, "high-risk");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /security-gate-id|model:/);
+  });
+
+  it("FAIL high-risk when multiline HTML block starts with unclosed inline opener", () => {
+    const body = [
+      "`<!-- review-evidence -->",
+      "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "model: grok-4.7-high",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const r = run(body, "high-risk");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /model:/);
+  });
+
+  it("FAIL high-risk when HTML review-evidence is only inside inline backticks", () => {
+    const fakeBlock = [
+      "<!-- review-evidence -->",
+      "security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d",
+      "model: grok-4.7-high",
+      "<!-- /review-evidence -->",
+    ].join("\n");
+    const body = ["`" + fakeBlock + "`", "## Review evidence", "(pending)"].join("\n");
+    const r = run(body, "high-risk");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /model:/);
+  });
+
   it("FAIL high-risk with grandfathered Grok 4.6 (preflight has no PR — new-work only)", () => {
     const body = `security-gate-id: bc-3594ac4e-aad0-57f6-be0a-5cb813a3f25d\nmodel: cursor-grok-4.6-high\n`;
     const r = run(body, "high-risk");
