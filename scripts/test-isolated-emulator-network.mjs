@@ -282,7 +282,7 @@ async function assertFirestoreSdkViaTlsProxy(app, lanIp) {
     host: `${lanIp}:${EMULATOR_PORTS.firestore}`,
     ssl: true,
   });
-  const ref = doc(db, "stagingLocations", "_isolated_network_probe_missing");
+  const ref = doc(db, "stagingLocations", "isolated-emulator-network_probe_missing");
   const snap = await getDoc(ref);
   assert.equal(snap.exists(), false, "firestore lite SDK read via TLS proxy (public rules path)");
   assertNoProductionLeak(
