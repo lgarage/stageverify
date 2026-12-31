@@ -18,12 +18,13 @@ import { fileURLToPath } from "node:url";
 import { initializeApp, deleteApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
 import { doc, getDoc, initializeFirestore } from "firebase/firestore/lite";
-import { getFunctions, httpsCallable } from "firebase/functions";
+import { getFunctions, httpsCallableFromURL } from "firebase/functions";
 import {
   EMULATOR_PORTS,
   ISOLATED_TEST_PROJECT_ID,
   PRODUCTION_FIREBASE_PROJECT_ID,
   getAuthEmulatorUrlForEnv,
+  getHttpCallableUrlForEnv,
   isolatedTestFirebaseConfig,
   validateEmulatorHost,
 } from "../src/stageverifyIsolatedTestCore.ts";
@@ -176,6 +177,38 @@ async function waitForEmulators() {
   );
 }
 
+/** Loopback POST must reach verifyVendorPin for the isolated project (not mere TCP listen). */
+async function waitForIsolatedVerifyVendorPinCallable() {
+  const url = `http://${LOOPBACK}:${EMULATOR_PORTS.functions}/${ISOLATED_TEST_PROJECT_ID}/us-central1/verifyVendorPin`;
+  for (let i = 0; i < 90; i++) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: { pin: "1234" } }),
+        signal: AbortSignal.timeout(2500),
+      });
+      if (res.status === 404) {
+        await sleep(1000);
+        continue;
+      }
+      const json = await res.json().catch(() => null);
+      if (res.status === 400 && json?.error?.status === "INVALID_ARGUMENT") {
+        return;
+      }
+    } catch {
+      // emulator still booting
+    }
+    await sleep(1000);
+  }
+  throw new Error(
+    `Functions emulator on ${LOOPBACK}:${EMULATOR_PORTS.functions} never served ` +
+      `${ISOLATED_TEST_PROJECT_ID}/us-central1/verifyVendorPin with invalid-argument semantics. ` +
+      "Stop emulators bound to another Firebase project and use `npm run emulators:isolated-test`, " +
+      "or let this test spawn isolated emulators after `npm run build:functions`.",
+  );
+}
+
 async function waitForHttpsProxy(lanIp, port, agent, timeoutMs = 20000) {
   const url = `https://${lanIp}:${port}/`;
   const deadline = Date.now() + timeoutMs;
@@ -290,6 +323,22 @@ async function assertFirestoreSdkViaTlsProxy(app, lanIp) {
   );
 }
 
+function sdkProbeChildEnv(certPath) {
+  const env = { ...process.env };
+  for (const key of [
+    "FIREBASE_AUTH_EMULATOR_HOST",
+    "FIRESTORE_EMULATOR_HOST",
+    "FIREBASE_FUNCTIONS_EMULATOR_HOST",
+    "FIREBASE_FIRESTORE_EMULATOR_ADDRESS",
+    "NODE_EXTRA_CA_CERTS",
+  ]) {
+    delete env[key];
+  }
+  env.NODE_EXTRA_CA_CERTS = certPath;
+  env.JAVA_HOME = process.env.JAVA_HOME ?? "/usr/lib/jvm/java-25-openjdk-amd64";
+  return env;
+}
+
 async function runSdkProbeSubprocess(lanIp, certPath) {
   const scriptPath = fileURLToPath(import.meta.url);
   const exitCode = await new Promise((resolve) => {
@@ -299,11 +348,7 @@ async function runSdkProbeSubprocess(lanIp, certPath) {
       {
         cwd: REPO_ROOT,
         stdio: "inherit",
-        env: {
-          ...process.env,
-          NODE_EXTRA_CA_CERTS: certPath,
-          JAVA_HOME: process.env.JAVA_HOME ?? "/usr/lib/jvm/java-25-openjdk-amd64",
-        },
+        env: sdkProbeChildEnv(certPath),
       },
     );
     child.on("exit", (code) => resolve(code ?? 1));
@@ -323,7 +368,12 @@ async function runSdkOverTlsProxy(lanIp, env) {
 
     const functions = getFunctions(app, "us-central1");
     connectIsolatedFunctionsEmulator(functions, lanIp, EMULATOR_PORTS.functions, env);
-    const call = httpsCallable(functions, "verifyVendorPin");
+    const callableUrl = getHttpCallableUrlForEnv(env, "verifyVendorPin");
+    assert.ok(
+      callableUrl.includes(ISOLATED_TEST_PROJECT_ID),
+      `callable URL must target isolated project, not production: ${callableUrl}`,
+    );
+    const call = httpsCallableFromURL(functions, callableUrl);
     let fnErr = null;
     try {
       await call({ pin: "1234" });
@@ -440,6 +490,7 @@ async function main() {
 
   try {
     await waitForEmulators();
+    await waitForIsolatedVerifyVendorPinCallable();
 
     if (!lanIp) {
       console.warn(

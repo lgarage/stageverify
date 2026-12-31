@@ -1,5 +1,6 @@
 import type { Firestore } from "firebase/firestore";
 import type { Functions } from "firebase/functions";
+import { getModularInstance } from "@firebase/util";
 import { connectFirestoreEmulator } from "firebase/firestore";
 import { connectFunctionsEmulator } from "firebase/functions";
 import {
@@ -36,7 +37,7 @@ export function connectIsolatedFunctionsEmulator(
   connectFunctionsEmulator(functions, host, port);
   if (isIsolatedEmulatorHttpsFromEnv(env)) {
     const httpHost = formatEmulatorHostForHttpUrl(host);
-    (functions as Functions & { emulatorOrigin: string }).emulatorOrigin =
-      `https://${httpHost}:${port}`;
+    const service = getModularInstance(functions) as Functions & { emulatorOrigin: string };
+    service.emulatorOrigin = `https://${httpHost}:${port}`;
   }
 }
