@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import {
   validateEmulatorHost,
   validateStrictPrivateLanIpv4Bind,
-} from "./src/stageverifyIsolatedTest";
+} from "./src/stageverifyIsolatedTestCore";
 
 const pkg = JSON.parse(readFileSync("./package.json", "utf-8")) as {
   version: string;

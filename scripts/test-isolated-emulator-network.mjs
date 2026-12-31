@@ -9,12 +9,15 @@ import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import https from "node:https";
 import tls from "node:tls";
-import { readFileSync, existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { initializeApp, deleteApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
+import { doc, getDoc, initializeFirestore } from "firebase/firestore/lite";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import {
   EMULATOR_PORTS,
@@ -23,9 +26,12 @@ import {
   getAuthEmulatorUrlForEnv,
   isolatedTestFirebaseConfig,
   validateEmulatorHost,
-} from "../src/stageverifyIsolatedTest.ts";
+} from "../src/stageverifyIsolatedTestCore.ts";
 import { connectIsolatedFunctionsEmulator } from "../src/isolatedEmulatorConnect.ts";
-import { isAllowedIsolatedProxyHost } from "./isolated-emulator-tls-proxy.mjs";
+import {
+  isAllowedIsolatedProxyHost,
+  isAllowedIsolatedProxyTlsSni,
+} from "./isolated-emulator-tls-proxy.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const CERT_DIR = join(REPO_ROOT, ".certs-isolated-dev");
@@ -52,45 +58,53 @@ function detectPrivateLanIpForTest() {
   return null;
 }
 
-function ensureCerts(cnHost) {
-  mkdirSync(CERT_DIR, { recursive: true });
-  const keyPath = join(CERT_DIR, "key.pem");
-  const certPath = join(CERT_DIR, "cert.pem");
-  const cnPath = join(CERT_DIR, "last-test-cn.txt");
-  const priorCn = existsSync(cnPath) ? readFileSync(cnPath, "utf8").trim() : "";
-  if (priorCn !== cnHost) {
-    for (const p of [keyPath, certPath]) {
-      if (existsSync(p)) unlinkSync(p);
-    }
-  }
-  if (!existsSync(keyPath) || !existsSync(certPath)) {
-    execFileSync(
-      "openssl",
-      [
-        "req",
-        "-x509",
-        "-newkey",
-        "rsa:2048",
-        "-keyout",
-        keyPath,
-        "-out",
-        certPath,
-        "-days",
-        "1",
-        "-nodes",
-        "-subj",
-        `/CN=${cnHost}`,
-        "-addext",
-        `subjectAltName=IP:${cnHost}`,
-      ],
-      { stdio: "ignore" },
-    );
-    writeFileSync(cnPath, cnHost, "utf8");
-  }
+function sha256File(path) {
+  if (!existsSync(path)) return null;
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+function snapshotDevCertHashes() {
   return {
-    key: readFileSync(keyPath),
+    key: sha256File(join(CERT_DIR, "key.pem")),
+    cert: sha256File(join(CERT_DIR, "cert.pem")),
+  };
+}
+
+function assertDevCertHashesUnchanged(before) {
+  const after = snapshotDevCertHashes();
+  assert.equal(after.key, before.key, ".certs-isolated-dev/key.pem must be unchanged by network test");
+  assert.equal(after.cert, before.cert, ".certs-isolated-dev/cert.pem must be unchanged by network test");
+}
+
+function ensureTestCerts(cnHost) {
+  const testCertDir = mkdtempSync(join(tmpdir(), "sv-isolated-net-certs-"));
+  const keyPath = join(testCertDir, "key.pem");
+  const certPath = join(testCertDir, "cert.pem");
+  execFileSync(
+    "openssl",
+    [
+      "req",
+      "-x509",
+      "-newkey",
+      "rsa:2048",
+      "-keyout",
+      keyPath,
+      "-out",
+      certPath,
+      "-days",
+      "1",
+      "-nodes",
+      "-subj",
+      `/CN=${cnHost}`,
+      "-addext",
+      `subjectAltName=IP:${cnHost}`,
+    ],
+    { stdio: "ignore" },
+  );
+  return {
     cert: readFileSync(certPath),
     certPath,
+    testCertDir,
   };
 }
 
@@ -101,19 +115,27 @@ function createTrustedHttpsAgent(certPem) {
   });
 }
 
-function httpsRequest(url, agent, { method = "GET", headers = {}, body, servername } = {}) {
+function httpsRequest(
+  url,
+  agent,
+  { method = "GET", headers = {}, body, servername, checkServerIdentity } = {},
+) {
   return new Promise((resolve, reject) => {
     const parsed = new URL(url);
+    const tlsOptions = {
+      hostname: parsed.hostname,
+      port: parsed.port,
+      servername: servername ?? parsed.hostname,
+      path: parsed.pathname + parsed.search,
+      method,
+      headers,
+      agent,
+    };
+    if (checkServerIdentity) {
+      tlsOptions.checkServerIdentity = checkServerIdentity;
+    }
     const req = https.request(
-      {
-        hostname: parsed.hostname,
-        port: parsed.port,
-        servername: servername ?? parsed.hostname,
-        path: parsed.pathname + parsed.search,
-        method,
-        headers,
-        agent,
-      },
+      tlsOptions,
       (res) => {
         const chunks = [];
         res.on("data", (c) => chunks.push(c));
@@ -168,10 +190,14 @@ async function waitForHttpsProxy(lanIp, port, agent, timeoutMs = 20000) {
   throw new Error(`TLS proxy not listening on https://${lanIp}:${port}/`);
 }
 
-function spawnShippedTlsProxy(lanIp) {
+function spawnShippedTlsProxy(lanIp, testCertDir) {
   const child = spawn(process.execPath, [PROXY_SCRIPT], {
     cwd: REPO_ROOT,
-    env: { ...process.env, STAGEVERIFY_ISOLATED_LAN_BIND: lanIp },
+    env: {
+      ...process.env,
+      STAGEVERIFY_ISOLATED_LAN_BIND: lanIp,
+      STAGEVERIFY_ISOLATED_PROXY_CERT_DIR: testCertDir,
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
   return child;
@@ -187,6 +213,13 @@ function testProxyHostPolicy(lanIp) {
   assert.equal(isAllowedIsolatedProxyHost("evil.example:9099", lanIp, 9099), false);
   assert.equal(isAllowedIsolatedProxyHost("", lanIp, 9099), false);
   assert.equal(isAllowedIsolatedProxyHost(`[::1]:${EMULATOR_PORTS.auth}`, lanIp, EMULATOR_PORTS.auth), false);
+  assert.equal(
+    isAllowedIsolatedProxyHost(`${lanIp}:9099, evil.example`, lanIp, EMULATOR_PORTS.auth),
+    false,
+  );
+  assert.equal(isAllowedIsolatedProxyTlsSni(lanIp, lanIp), true);
+  assert.equal(isAllowedIsolatedProxyTlsSni(lanIp, undefined), true);
+  assert.equal(isAllowedIsolatedProxyTlsSni(lanIp, "attacker.local"), false);
 }
 
 async function testProxyUpgradeHostRejected(lanIp, certPem) {
@@ -244,56 +277,17 @@ async function testProxyUpgradeHostRejected(lanIp, certPem) {
   });
 }
 
-function agentFromEnv() {
-  const certPath = process.env.NODE_EXTRA_CA_CERTS;
-  if (!certPath || !existsSync(certPath)) {
-    throw new Error("NODE_EXTRA_CA_CERTS must point at test TLS cert for SDK subprocess");
-  }
-  return createTrustedHttpsAgent(readFileSync(certPath));
-}
-
-async function assertFirestoreRestViaTlsProxy(lanIp, agent) {
-  const base = `https://${lanIp}:${EMULATOR_PORTS.firestore}/v1/projects/${ISOLATED_TEST_PROJECT_ID}/databases/(default)/documents/_isolated_network_probe/ping`;
-  assertNoProductionLeak(base);
-  const stamp = Date.now();
-  const patchRes = await new Promise((resolve, reject) => {
-    const body = JSON.stringify({
-      fields: {
-        at: { integerValue: String(stamp) },
-        project: { stringValue: ISOLATED_TEST_PROJECT_ID },
-      },
-    });
-    const req = https.request(
-      {
-        hostname: lanIp,
-        port: EMULATOR_PORTS.firestore,
-        servername: lanIp,
-        path: `/v1/projects/${ISOLATED_TEST_PROJECT_ID}/databases/(default)/documents/_isolated_network_probe/ping`,
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          "Content-Length": Buffer.byteLength(body),
-          Authorization: "Bearer owner",
-        },
-        agent,
-      },
-      (res) => {
-        const chunks = [];
-        res.on("data", (c) => chunks.push(c));
-        res.on("end", () => resolve({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
-      },
-    );
-    req.on("error", reject);
-    req.write(body);
-    req.end();
+async function assertFirestoreSdkViaTlsProxy(app, lanIp) {
+  const db = initializeFirestore(app, {
+    host: `${lanIp}:${EMULATOR_PORTS.firestore}`,
+    ssl: true,
   });
-  assert.ok(patchRes.status >= 200 && patchRes.status < 300, `firestore REST write via TLS proxy: ${patchRes.status}`);
-  const getRes = await httpsRequest(base, agent, {
-    headers: { Authorization: "Bearer owner" },
-  });
-  assert.ok(getRes.status === 200, `firestore REST read via TLS proxy: ${getRes.status}`);
-  const parsed = JSON.parse(getRes.body);
-  assert.equal(parsed.fields?.project?.stringValue, ISOLATED_TEST_PROJECT_ID);
+  const ref = doc(db, "stagingLocations", "_isolated_network_probe_missing");
+  const snap = await getDoc(ref);
+  assert.equal(snap.exists(), false, "firestore lite SDK read via TLS proxy (public rules path)");
+  assertNoProductionLeak(
+    `https://${lanIp}:${EMULATOR_PORTS.firestore}/v1/projects/${ISOLATED_TEST_PROJECT_ID}/`,
+  );
 }
 
 async function runSdkProbeSubprocess(lanIp, certPath) {
@@ -325,30 +319,31 @@ async function runSdkOverTlsProxy(lanIp, env) {
     const cred = await signInAnonymously(auth);
     assert.ok(cred.user.uid, "auth anonymous sign-in via TLS proxy");
 
-    await assertFirestoreRestViaTlsProxy(lanIp, agentFromEnv());
+    await assertFirestoreSdkViaTlsProxy(app, lanIp);
 
     const functions = getFunctions(app, "us-central1");
     connectIsolatedFunctionsEmulator(functions, lanIp, EMULATOR_PORTS.functions, env);
     const call = httpsCallable(functions, "verifyVendorPin");
+    let fnErr = null;
     try {
-      const fnResult = await call({ pin: "0000" });
-      assert.ok(fnResult, "functions httpsCallable returned via TLS proxy");
-      assertNoProductionLeak(JSON.stringify(fnResult));
+      await call({ pin: "1234" });
     } catch (err) {
-      const code = err?.code ?? "";
-      assert.match(
-        code,
-        /^functions\//,
-        `functions SDK must reach emulator over TLS (not network failure): ${code || err}`,
-      );
-      assertNoProductionLeak(String(err?.message ?? err));
+      fnErr = err;
     }
+    assert.ok(fnErr, "verifyVendorPin without deliveryId must reject via emulator callable");
+    assert.equal(
+      fnErr?.code,
+      "functions/invalid-argument",
+      `expected semantic invalid-argument from emulator, not transport failure: ${fnErr?.code ?? fnErr}`,
+    );
+    assert.match(String(fnErr?.message ?? ""), /Invalid code/i);
+    assertNoProductionLeak(String(fnErr?.message ?? fnErr));
   } finally {
     await deleteApp(app);
   }
 }
 
-async function runNetworkProbes(lanIp, certPem, certPath) {
+async function runNetworkProbes(lanIp, certPem, certPath, testCertDir) {
   const agent = createTrustedHttpsAgent(certPem);
   process.env.NODE_EXTRA_CA_CERTS = certPath;
   const env = {
@@ -356,7 +351,7 @@ async function runNetworkProbes(lanIp, certPem, certPath) {
     VITE_STAGEVERIFY_EMULATOR_HOST: lanIp,
   };
 
-  const proxyChild = spawnShippedTlsProxy(lanIp);
+  const proxyChild = spawnShippedTlsProxy(lanIp, testCertDir);
   let proxyLog = "";
   proxyChild.stderr?.on("data", (chunk) => {
     proxyLog += chunk.toString("utf8");
@@ -374,6 +369,18 @@ async function runNetworkProbes(lanIp, certPem, certPath) {
       servername: lanIp,
     });
     assert.equal(badHostRes.status, 421, "shipped proxy must reject foreign Host header");
+
+    const commaHostRes = await httpsRequest(authUrl, agent, {
+      headers: { Host: `${lanIp}:${EMULATOR_PORTS.auth}, evil.example` },
+      servername: lanIp,
+    });
+    assert.equal(commaHostRes.status, 421, "shipped proxy must reject comma-delimited Host");
+
+    const foreignSniRes = await httpsRequest(authUrl, agent, {
+      servername: "attacker.local",
+      checkServerIdentity: () => undefined,
+    });
+    assert.equal(foreignSniRes.status, 421, "shipped proxy must reject foreign TLS SNI");
 
     await testProxyUpgradeHostRejected(lanIp, certPem);
     await runSdkProbeSubprocess(lanIp, certPath);
@@ -442,8 +449,10 @@ async function main() {
       return;
     }
 
-    const { cert, certPath } = ensureCerts(lanIp);
-    await runNetworkProbes(lanIp, cert, certPath);
+    const devCertBefore = snapshotDevCertHashes();
+    const { cert, certPath, testCertDir } = ensureTestCerts(lanIp);
+    await runNetworkProbes(lanIp, cert, certPath, testCertDir);
+    assertDevCertHashesUnchanged(devCertBefore);
     console.log(
       `test-isolated-emulator-network: PASS (shipped TLS proxy + SDK Auth/Firestore/Functions on ${lanIp})`,
     );

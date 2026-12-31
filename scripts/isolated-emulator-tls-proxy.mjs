@@ -8,13 +8,16 @@ import { request as httpRequest } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { EMULATOR_PORTS, validateStrictPrivateLanIpv4Bind } from "../src/stageverifyIsolatedTestCore.ts";
 import {
-  EMULATOR_PORTS,
-  validateStrictPrivateLanIpv4Bind,
-} from "../src/stageverifyIsolatedTest.ts";
+  isAllowedIsolatedProxyHost,
+  isAllowedIsolatedProxyTlsSni,
+} from "../src/isolatedTlsProxyPolicy.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
-const CERT_DIR = join(REPO_ROOT, ".certs-isolated-dev");
+const CERT_DIR =
+  (process.env.STAGEVERIFY_ISOLATED_PROXY_CERT_DIR ?? "").trim() ||
+  join(REPO_ROOT, ".certs-isolated-dev");
 
 const LOOPBACK = "127.0.0.1";
 
@@ -23,7 +26,7 @@ function loadTls() {
   const certPath = join(CERT_DIR, "cert.pem");
   if (!existsSync(keyPath) || !existsSync(certPath)) {
     console.error(
-      "Missing .certs-isolated-dev/key.pem or cert.pem — run mkcert (see docs/isolated-frontend-test-build.md).",
+      `Missing TLS key/cert under ${CERT_DIR} — run mkcert (see docs/isolated-frontend-test-build.md).`,
     );
     process.exit(1);
   }
@@ -33,42 +36,39 @@ function loadTls() {
   };
 }
 
-/** Fail closed: only accept Host for the bound LAN IPv4 and this proxy port (no foreign SNI/Host claims). */
-export function isAllowedIsolatedProxyHost(hostHeader, bindHost, listenPort) {
-  if (!hostHeader || typeof hostHeader !== "string") {
-    return false;
-  }
-  const first = hostHeader.split(",")[0].trim().toLowerCase();
-  const bind = bindHost.trim().toLowerCase();
-  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(bind)) {
-    return false;
-  }
-  const allowed = new Set([
-    bind,
-    `${bind}:${listenPort}`,
-    `[${bind}]:${listenPort}`,
-  ]);
-  return allowed.has(first);
-}
+export { isAllowedIsolatedProxyHost, isAllowedIsolatedProxyTlsSni };
 
-function rejectMisdirectedUpgrade(req, socket) {
-  socket.write("HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\n\r\n");
+function rejectMisdirected(socket, statusLine = "HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\n\r\n") {
+  socket.write(statusLine);
   socket.destroy();
 }
 
-function proxyHttpRequest(clientReq, clientRes, targetPort, bindHost) {
-  if (
-    !isAllowedIsolatedProxyHost(clientReq.headers.host, bindHost, targetPort)
-  ) {
+function clientPolicyOk(req, bindHost, listenPort) {
+  const socket = req.socket;
+  const sniOk = isAllowedIsolatedProxyTlsSni(bindHost, socket?.servername);
+  const hostOk = isAllowedIsolatedProxyHost(req.headers.host, bindHost, listenPort);
+  if (process.env.STAGEVERIFY_ISOLATED_PROXY_DEBUG === "1" && (!sniOk || !hostOk)) {
+    console.error(
+      `[proxy-policy] reject host=${JSON.stringify(req.headers.host)} sni=${JSON.stringify(socket?.servername)} bind=${bindHost} port=${listenPort}`,
+    );
+  }
+  if (!sniOk) {
+    return false;
+  }
+  return hostOk;
+}
+
+function proxyHttpRequest(clientReq, clientRes, listenPort, bindHost) {
+  if (!clientPolicyOk(clientReq, bindHost, listenPort)) {
     clientRes.writeHead(421, { "Content-Type": "text/plain" });
-    clientRes.end("Misdirected request (Host must match STAGEVERIFY_ISOLATED_LAN_BIND)\n");
+    clientRes.end("Misdirected request (Host/SNI must match STAGEVERIFY_ISOLATED_LAN_BIND)\n");
     return;
   }
-  const headers = { ...clientReq.headers, host: `${LOOPBACK}:${targetPort}` };
+  const headers = { ...clientReq.headers, host: `${LOOPBACK}:${listenPort}` };
   const upstream = httpRequest(
     {
       hostname: LOOPBACK,
-      port: targetPort,
+      port: listenPort,
       path: clientReq.url,
       method: clientReq.method,
       headers,
@@ -79,30 +79,32 @@ function proxyHttpRequest(clientReq, clientRes, targetPort, bindHost) {
     },
   );
   upstream.on("error", (err) => {
-    console.error(`[proxy:${targetPort}] upstream error`, err.message);
+    console.error(`[proxy:${listenPort}] upstream error`, err.message);
     if (!clientRes.headersSent) {
       clientRes.writeHead(502);
     }
-    clientRes.end(`Bad gateway (is the emulator listening on ${LOOPBACK}:${targetPort}?)\n`);
+    clientRes.end(`Bad gateway (is the emulator listening on ${LOOPBACK}:${listenPort}?)\n`);
   });
   clientReq.pipe(upstream);
 }
 
-function startHttpsProxy(bindHost, port, targetPort, tls) {
-  const server = createHttpsServer(tls, (req, res) =>
-    proxyHttpRequest(req, res, targetPort, bindHost),
-  );
+function startHttpsProxy(bindHost, listenPort, tls) {
+  const server = createHttpsServer(tls, (req, res) => proxyHttpRequest(req, res, listenPort, bindHost));
   server.on("upgrade", (req, socket, head) => {
-    if (!isAllowedIsolatedProxyHost(req.headers.host, bindHost, targetPort)) {
+    if (!isAllowedIsolatedProxyTlsSni(bindHost, socket?.servername)) {
+      rejectMisdirectedUpgrade(req, socket);
+      return;
+    }
+    if (!isAllowedIsolatedProxyHost(req.headers.host, bindHost, listenPort)) {
       rejectMisdirectedUpgrade(req, socket);
       return;
     }
     const upstream = httpRequest({
       hostname: LOOPBACK,
-      port: targetPort,
+      port: listenPort,
       path: req.url,
       method: req.method,
-      headers: { ...req.headers, host: `${LOOPBACK}:${targetPort}` },
+      headers: { ...req.headers, host: `${LOOPBACK}:${listenPort}` },
     });
     upstream.on("upgrade", (upstreamRes, upstreamSocket, upstreamHead) => {
       socket.write(
@@ -120,10 +122,14 @@ function startHttpsProxy(bindHost, port, targetPort, tls) {
     upstream.on("error", () => socket.destroy());
     upstream.end();
   });
-  server.listen(port, bindHost, () => {
-    console.log(`[isolated-tls-proxy] https://${bindHost}:${port} -> http://${LOOPBACK}:${targetPort}`);
+  server.listen(listenPort, bindHost, () => {
+    console.log(`[isolated-tls-proxy] https://${bindHost}:${listenPort} -> http://${LOOPBACK}:${listenPort}`);
   });
   return server;
+}
+
+function rejectMisdirectedUpgrade(req, socket) {
+  rejectMisdirected(socket);
 }
 
 function main() {
@@ -151,7 +157,7 @@ function main() {
     ["functions", EMULATOR_PORTS.functions],
   ];
   for (const [, port] of entries) {
-    startHttpsProxy(bindHost, port, port, tls);
+    startHttpsProxy(bindHost, port, tls);
   }
   console.log(
     "[isolated-tls-proxy] Transfer only rootCA.pem (mkcert -CAROOT) to iPhone — never rootCA-key.pem.",

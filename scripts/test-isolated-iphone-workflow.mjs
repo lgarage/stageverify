@@ -14,11 +14,14 @@ import {
 import {
   getAuthEmulatorUrlForEnv,
   getHttpCallableUrlForEnv,
-  getIsolatedInsecureOriginMessage,
   PRODUCTION_FIREBASE_PROJECT_ID,
   validateIsolatedTestBoot,
-} from "../src/stageverifyIsolatedTest.ts";
-import { isAllowedIsolatedProxyHost } from "./isolated-emulator-tls-proxy.mjs";
+} from "../src/stageverifyIsolatedTestCore.ts";
+import { getIsolatedInsecureOriginMessage } from "../src/stageverifyIsolatedTest.ts";
+import {
+  isAllowedIsolatedProxyHost,
+  isAllowedIsolatedProxyTlsSni,
+} from "./isolated-emulator-tls-proxy.mjs";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ISOLATED_ENV = {
@@ -153,6 +156,15 @@ function testTlsProxyHostValidation() {
   assert.equal(isAllowedIsolatedProxyHost("10.0.0.1:5001", "10.0.0.1", 5001), true);
   assert.equal(isAllowedIsolatedProxyHost("evil.example:9099", "192.168.1.50", 9099), false);
   assert.equal(isAllowedIsolatedProxyHost(undefined, "192.168.1.50", 9099), false);
+  assert.equal(
+    isAllowedIsolatedProxyHost("192.168.1.50:9099, evil.example", "192.168.1.50", 9099),
+    false,
+    "comma-delimited Host must be rejected",
+  );
+  assert.equal(isAllowedIsolatedProxyTlsSni("192.168.1.50", "192.168.1.50"), true);
+  assert.equal(isAllowedIsolatedProxyTlsSni("192.168.1.50", undefined), true);
+  assert.equal(isAllowedIsolatedProxyTlsSni("192.168.1.50", false), true, "Node may report absent SNI as false");
+  assert.equal(isAllowedIsolatedProxyTlsSni("192.168.1.50", "attacker.local"), false);
 }
 
 function testIsolatedCallableNeverProductionProject() {

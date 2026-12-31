@@ -12,7 +12,7 @@ import {
   validateIsolatedViteModePairing,
   isStrictPrivateLanIpv4,
   validateStrictPrivateLanIpv4Bind,
-} from "../src/stageverifyIsolatedTest.ts";
+} from "../src/stageverifyIsolatedTestCore.ts";
 
 const MISSING_HOST_MESSAGE =
   "Isolated test mode is on but VITE_STAGEVERIFY_EMULATOR_HOST is missing. " +
