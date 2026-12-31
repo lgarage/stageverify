@@ -6,9 +6,8 @@ const DEMO_JOB_ID = "job-3";
 const DEMO_DELIVERY_ID = "delivery-3";
 const DEMO_ORDER = "ORD-004";
 
-const pickupUrl = buildPickupPortalUrl(DEMO_JOB_ID, DEMO_DELIVERY_ID, {
-  forPrint: true,
-});
+/** On-screen demo QR — same origin as this page (never production gh-pages in isolated test). */
+const pickupUrl = buildPickupPortalUrl(DEMO_JOB_ID, DEMO_DELIVERY_ID);
 
 /** Scannable QR + tap link for technician pickup testing (ORD-004). */
 export function PickupDemoScanPage() {

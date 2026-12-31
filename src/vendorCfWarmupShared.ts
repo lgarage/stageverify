@@ -4,11 +4,16 @@ export const VENDOR_CF_WARMUP_ABORT_MS = 8000;
 
 export const VENDOR_LOGIN_CF_KEEPALIVE_MS = 1500;
 
-export const RESOLVE_LOCATION_SCAN_PIN_URL =
-  "https://us-central1-stageverify-db.cloudfunctions.net/resolveLocationScanPin";
+import { getHttpCallableUrl } from "./stageverifyIsolatedTest";
 
-export const GET_VENDOR_RUN_DELIVERIES_URL =
-  "https://us-central1-stageverify-db.cloudfunctions.net/getVendorRunDeliveries";
+/** Resolve at call time so isolated-test env cannot bake in production CF URLs at import. */
+export function resolveLocationScanPinWarmupUrl(): string {
+  return getHttpCallableUrl("resolveLocationScanPin");
+}
+
+export function getVendorRunDeliveriesWarmupUrl(): string {
+  return getHttpCallableUrl("getVendorRunDeliveries");
+}
 
 declare global {
   interface Window {
@@ -95,8 +100,8 @@ function stopKeepalivePings(intervalId: ReturnType<typeof setInterval>): void {
 
 /** Ping both vendor login CFs immediately (no re-arm skip). */
 export function pingVendorLoginCloudFunctions(): void {
-  pingVendorCf(RESOLVE_LOCATION_SCAN_PIN_URL, { trackForKeepalive: true });
-  pingVendorCf(GET_VENDOR_RUN_DELIVERIES_URL, { trackForKeepalive: true });
+  pingVendorCf(resolveLocationScanPinWarmupUrl(), { trackForKeepalive: true });
+  pingVendorCf(getVendorRunDeliveriesWarmupUrl(), { trackForKeepalive: true });
 }
 
 /**

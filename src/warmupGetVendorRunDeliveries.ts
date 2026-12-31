@@ -1,5 +1,5 @@
 import {
-  GET_VENDOR_RUN_DELIVERIES_URL,
+  getVendorRunDeliveriesWarmupUrl,
   pingVendorCf,
   shouldSkipVendorCfWarmup,
 } from "./vendorCfWarmupShared";
@@ -10,5 +10,5 @@ let lastWarmupStartedAt = 0;
 export function warmupGetVendorRunDeliveries(): void {
   if (shouldSkipVendorCfWarmup(lastWarmupStartedAt)) return;
   lastWarmupStartedAt = Date.now();
-  pingVendorCf(GET_VENDOR_RUN_DELIVERIES_URL);
+  pingVendorCf(getVendorRunDeliveriesWarmupUrl());
 }
