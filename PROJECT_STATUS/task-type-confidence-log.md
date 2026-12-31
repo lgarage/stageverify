@@ -4,6 +4,7 @@ Append-only session log (Dan standing preference). Not a planning SSOT.
 
 | Date | Task type | Archetype | Tier | Cheapest model | confStart | confAfter | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-31 | PR #284 isolated emulator network test functions/not-found harness | tests-only / isolated-harness | MEDIUM | Composer 2.5 Standard (same agent) | 94 | 97 | Reproduced not-found on wrong-project/stale emulator; loopback verifyVendorPin wait + URL env strip; Java 25 for emulators on VM |
 | 2026-12-30 | Isolated test build blocker repair (PR #281 reconciliation on assignment branch) | firestore-rules/auth + isolated-harness | HIGH | Composer 2.5 Standard implement; Grok 4.7-high + Sonnet backup review before merge | 93 | 97 | Host-validated TLS proxy; lazy warmup URLs; emulator network probes; JDK25 emulators; no physical iPhone |
 | 2026-12-30 | Isolated iPhone HTTPS emulator routing (PR #281, from 0db83d13) | ui-change / isolated-harness | LOW | Composer 2.5 Standard; Grok 4.7-high accuracy review | 92 | 95 | loopback emulators + LAN TLS proxy; offline tests PASS; no physical iPhone |
 | 2026-12-30 | PR #279 branch sync onto main (merge + isolated checks) | ui-change / git-sync | HIGH (auth paths in diff) | Composer 2.5 Standard; Grok 4.7-high re-review before merge | 96 | 97 | merge ae984566→a577de8f; isolated tests PASS; gate-check reviewed-commit FAIL until re-review |
